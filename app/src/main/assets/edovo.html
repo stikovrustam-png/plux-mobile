@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Эдово — Plux Mobile</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3f4; touch-action: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #0b3a5b;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; width: 100%; height: 100%; }
+.hud { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); left: 14px; font-weight: 800; font-size: 20px; line-height: 1.2; pointer-events: none; }
+.hud small { display: block; font-weight: 600; font-size: 12px; opacity: .8; }
+.btn { position: fixed; padding: 12px 16px; border: 0; border-radius: 12px; background: #fff; color: #0b3a5b; font: 700 13px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+#menu { top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+#skin { bottom: calc(28px + env(safe-area-inset-bottom, 0px)); right: 14px; }
+#joy { position: fixed; left: 24px; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); width: 130px; height: 130px; border-radius: 50%;
+  background: rgba(255,255,255,.28); border: 3px solid rgba(255,255,255,.7); }
+#knob { position: absolute; left: 37px; top: 37px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(11,58,91,.3); }
+#err { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; background: #8fd3f4; font-weight: 700; line-height: 1.5; }
+#err code { display: block; margin-top: 12px; padding: 12px; border-radius: 10px; background: #fff; font-size: 12px; word-break: break-all; user-select: text; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">Эдово<small id="who"></small><small>Левый круг: идти. Остальной экран: крутить камеру</small></div>
+<a class="btn" id="menu" href="index.html">← Меню</a>
+<button class="btn" id="skin">Сменить скин</button>
+<div id="joy"><div id="knob"></div></div>
+<div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
+<script src="three.min.js"></script>
+<script>
+if (typeof THREE === 'undefined') { document.getElementById('err').style.display = 'grid'; throw new Error('no three'); }
+
+/* ---------- настройки города ---------- */
+var N = 4, BLOCK = 44, ROAD = 16, STEP = BLOCK + ROAD, SIZE = N * BLOCK + (N + 1) * ROAD, HALF = SIZE / 2;
+var FLOOR_H = 3.5, PARK = { i: 1, j: 2 };
+var seed = 7; function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+
+var renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8fd3f4);
+scene.fog = new THREE.Fog(0x8fd3f4, 90, 300);
+var camera = new THREE.PerspectiveCamera(60, 1, 0.3, 600);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.85));
+var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(60, 100, 40); scene.add(sun);
+var aniso = renderer.capabilities.getMaxAnisotropy();
+
+function tex(w, h, draw, rx, ry) {
+  var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), c);
+  var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+  if (rx) t.repeat.set(rx, ry); return t;
+}
+function speckle(g, n, size, a, dark) { for (var i = 0; i < n; i++) { var v = dark ? 0 : 255; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + rnd() * a + ')'; g.fillRect(rnd() * 256, rnd() * 256, size, size); } }
+
+/* ---------- асфальт, разметка ---------- */
+function roadTex(horizontal, len) {
+  return tex(256, 256, function (g) {
+    g.fillStyle = '#3b3e43'; g.fillRect(0, 0, 256, 256);
+    speckle(g, 2600, 2, .22, false); speckle(g, 1800, 2, .25, true);
+    g.save();
+    if (horizontal) { g.translate(128, 128); g.rotate(Math.PI / 2); g.translate(-128, -128); }
+    g.fillStyle = '#f4f4f0';
+    g.fillRect(12, 0, 4, 256); g.fillRect(240, 0, 4, 256);          // края
+    g.fillStyle = '#f2c230'; g.fillRect(124, 0, 3, 256); g.fillRect(130, 0, 3, 256); // двойная сплошная
+    g.restore();
+  }, horizontal ? len / 16 : 1, horizontal ? 1 : len / 16);
+}
+var plainAsphalt = tex(256, 256, function (g) { g.fillStyle = '#3b3e43'; g.fillRect(0, 0, 256, 256); speckle(g, 2600, 2, .22, false); speckle(g, 1800, 2, .25, true); }, 1, 1);
+var walkTex = tex(128, 128, function (g) {
+  g.fillStyle = '#b9b8b2'; g.fillRect(0, 0, 128, 128); speckle(g, 500, 2, .15, true);
+  g.strokeStyle = '#8f8e88'; g.lineWidth = 2; g.strokeRect(1, 1, 126, 126);
+}, BLOCK / 4, BLOCK / 4);
+var grassTex = tex(128, 128, function (g) { g.fillStyle = '#5d9a4a'; g.fillRect(0, 0, 128, 128); speckle(g, 900, 2, .3, true); speckle(g, 500, 2, .2, false); }, 8, 8);
+
+function plane(w, d, mat, y) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m; }
+
+var ground = plane(SIZE + 600, SIZE + 600, new THREE.MeshLambertMaterial({ color: 0x6f8f5a }), -0.05);
+var roadV = new THREE.MeshLambertMaterial({ map: roadTex(false, SIZE) }), roadH = new THREE.MeshLambertMaterial({ map: roadTex(true, SIZE) });
+var plainMat = new THREE.MeshLambertMaterial({ map: plainAsphalt });
+for (var k = 0; k <= N; k++) {
+  var rc = -HALF + ROAD / 2 + k * STEP;
+  plane(ROAD, SIZE, roadV, 0.04).position.x = rc;
+  var rh = plane(SIZE, ROAD, roadH, 0.08); rh.position.z = rc;
+}
+for (var a = 0; a <= N; a++) for (var b = 0; b <= N; b++) {
+  var s = plane(ROAD, ROAD, plainMat, 0.12); s.position.x = -HALF + ROAD / 2 + a * STEP; s.position.z = -HALF + ROAD / 2 + b * STEP;
+}
+
+/* ---------- дома с окнами ---------- */
+function facade(col) {
+  var lights = []; for (var q = 0; q < 4; q++) lights.push(rnd() < .4);
+  return tex(256, 256, function (g) {
+    g.fillStyle = col; g.fillRect(0, 0, 256, 256); speckle(g, 1000, 2, .07, true);
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++) {
+      var x = c * 128 + 64, y = r * 128 + 64, lit = lights[r * 2 + c];
+      g.fillStyle = '#f2f2ee'; g.fillRect(x - 40, y - 52, 80, 104);
+      var gr = g.createLinearGradient(0, y - 46, 0, y + 46);
+      if (lit) { gr.addColorStop(0, '#ffe3a0'); gr.addColorStop(1, '#f2b24d'); } else { gr.addColorStop(0, '#35536f'); gr.addColorStop(1, '#7fa6c4'); }
+      g.fillStyle = gr; g.fillRect(x - 34, y - 46, 68, 92);
+      g.fillStyle = '#f2f2ee'; g.fillRect(x - 2, y - 46, 4, 92); g.fillRect(x - 34, y - 2, 68, 4);
+      g.fillStyle = '#bdbdb6'; g.fillRect(x - 46, y + 52, 92, 7);
+      if (lit && rnd() < .5) { g.fillStyle = 'rgba(200,80,70,.55)'; g.fillRect(x - 34, y - 46, 30, 40); }
+    }
+  });
+}
+var COLORS = ['#d9c7a3', '#a85a46', '#9aa3ad', '#b9cbd9', '#e6dcc8', '#8a6f5a'];
+var baseTex = COLORS.map(facade), matCache = {};
+function sideMat(ci, floors) {
+  var key = ci + '-' + floors; if (matCache[key]) return matCache[key];
+  var t = baseTex[ci].clone(); t.needsUpdate = true; t.repeat.set(2, floors / 2);
+  return matCache[key] = new THREE.MeshLambertMaterial({ map: t });
+}
+var roofMat = new THREE.MeshLambertMaterial({ color: 0x55585e });
+var boxes = [];
+function building(x, z, floors, ci) {
+  var h = floors * FLOOR_H, sm = sideMat(ci, floors);
+  var m = new THREE.Mesh(new THREE.BoxGeometry(16, h, 16), [sm, sm, roofMat, roofMat, sm, sm]);
+  m.position.set(x, 0.16 + h / 2, z); scene.add(m);
+  var p = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.5, 16.6), roofMat); p.position.set(x, 0.16 + h + 0.25, z); scene.add(p); // карниз
+  boxes.push({ x: x, z: z, r: 8, h: h });
+}
+
+/* ---------- кварталы ---------- */
+var walkMat = new THREE.MeshLambertMaterial({ map: walkTex }), grassMat = new THREE.MeshLambertMaterial({ map: grassTex });
+var trunkG = new THREE.CylinderGeometry(.25, .35, 3, 6), crownG = new THREE.IcosahedronGeometry(2, 0);
+var trunkM = new THREE.MeshLambertMaterial({ color: 0x6b4a2f }), crownM = new THREE.MeshLambertMaterial({ color: 0x3f8a3a });
+function tree(x, z) {
+  var t = new THREE.Mesh(trunkG, trunkM); t.position.set(x, 1.7, z); scene.add(t);
+  var c = new THREE.Mesh(crownG, crownM); c.position.set(x, 4.4, z); c.scale.setScalar(.8 + rnd() * .5); scene.add(c);
+}
+for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+  var cx = -HALF + ROAD + BLOCK / 2 + i * STEP, cz = -HALF + ROAD + BLOCK / 2 + j * STEP;
+  if (i === PARK.i && j === PARK.j) {
+    plane(BLOCK, BLOCK, grassMat, 0.16).position.set(cx, 0.16, cz);
+    var f1 = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, .7, 24), new THREE.MeshLambertMaterial({ color: 0xc9c9c4 })); f1.position.set(cx, .5, cz); scene.add(f1);
+    var f2 = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 3.9, .75, 24), new THREE.MeshLambertMaterial({ color: 0x5fb3e6 })); f2.position.set(cx, .53, cz); scene.add(f2);
+    for (var t = 0; t < 22; t++) { var tx = cx + (rnd() - .5) * 38, tz = cz + (rnd() - .5) * 38; if (Math.hypot(tx - cx, tz - cz) > 7) tree(tx, tz); }
+    continue;
+  }
+  plane(BLOCK, BLOCK, walkMat, 0.16).position.set(cx, 0.16, cz);
+  for (var u = -1; u <= 1; u += 2) for (var v = -1; v <= 1; v += 2) {
+    building(cx + u * 10, cz + v * 10, 2 * (2 + Math.floor(rnd() * 4)), Math.floor(rnd() * COLORS.length));
+  }
+}
+
+/* ---------- игрок: твой скин из рамки ---------- */
+var chr = null;
+try { var acc = localStorage.getItem('plux_acc') || ''; chr = JSON.parse(localStorage.getItem('plux_chars:' + acc) || '[]')[0] || null; } catch (e) {}
+var gender = chr ? chr.gender : 'male';
+document.getElementById('who').textContent = chr ? chr.name : 'Гость';
+var spriteMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: .4 });
+var player = new THREE.Sprite(spriteMat); player.center.set(.5, 0); player.scale.set(1.2, 1.85, 1); scene.add(player);
+var loader = new THREE.TextureLoader();
+function setSkin(g) {
+  loader.load(g === 'male' ? 'skin10.webp' : 'skin40564.webp', function (t) {
+    spriteMat.map = t; spriteMat.needsUpdate = true;
+    var asp = t.image.width / t.image.height; player.scale.set(1.85 * asp, 1.85, 1);
+  });
+}
+setSkin(gender);
+document.getElementById('skin').addEventListener('click', function () { gender = gender === 'male' ? 'female' : 'male'; setSkin(gender); });
+
+var pos = { x: -HALF + ROAD / 2 + STEP * 2, z: -HALF + ROAD / 2 + STEP * 2 }; /* центральный перекрёсток */
+
+/* ---------- управление ---------- */
+var yaw = 0.6, pitch = .38, dist = 8, jx = 0, jy = 0, joyId = null, camId = null, lx = 0, ly = 0, keys = {};
+var joy = document.getElementById('joy'), knob = document.getElementById('knob');
+function moveJoy(e) {
+  var r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
+  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .7 + 'px,' + dy / len * k * R * .7 + 'px)';
+}
+function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; }
+addEventListener('pointerdown', function (e) {
+  if (e.target.closest && e.target.closest('.btn')) return;
+  var r = joy.getBoundingClientRect(), R = r.width / 2;
+  if (joyId === null && Math.hypot(e.clientX - (r.left + R), e.clientY - (r.top + R)) < R * 1.5) { joyId = e.pointerId; moveJoy(e); }
+  else if (camId === null) { camId = e.pointerId; lx = e.clientX; ly = e.clientY; }
+});
+addEventListener('pointermove', function (e) {
+  if (e.pointerId === joyId) moveJoy(e);
+  else if (e.pointerId === camId) { yaw -= (e.clientX - lx) * .006; pitch = Math.max(.12, Math.min(1.1, pitch + (e.clientY - ly) * .005)); lx = e.clientX; ly = e.clientY; }
+});
+function up(e) { if (e.pointerId === joyId) resetJoy(); if (e.pointerId === camId) camId = null; }
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+addEventListener('contextmenu', function (e) { e.preventDefault(); });
+addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; }); addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+
+function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+/* ---------- цикл ---------- */
+var clock = new THREE.Clock(), walkT = 0;
+function collide(x, z) {
+  for (var i = 0; i < boxes.length; i++) {
+    var b = boxes[i], dx = x - b.x, dz = z - b.z, ox = b.r + .5 - Math.abs(dx), oz = b.r + .5 - Math.abs(dz);
+    if (ox > 0 && oz > 0) { if (ox < oz) x += dx > 0 ? ox : -ox; else z += dz > 0 ? oz : -oz; }
+  }
+  var lim = HALF + 20; return { x: Math.max(-lim, Math.min(lim, x)), z: Math.max(-lim, Math.min(lim, z)) };
+}
+function camBlocked(x, y, z) { for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (y < b.h + .6 && Math.abs(x - b.x) < b.r + .3 && Math.abs(z - b.z) < b.r + .3) return true; } return false; }
+function tick() {
+  var dt = Math.min(clock.getDelta(), .05);
+  var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
+  var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
+  var m = Math.min(1, Math.hypot(ix, iy));
+  if (m > .05) {
+    var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
+    var sp = (keys.shift ? 9 : 6) * m * dt;
+    var p = collide(pos.x + (rx * ix + fx * iy) / l * sp, pos.z + (rz * ix + fz * iy) / l * sp); pos.x = p.x; pos.z = p.z;
+    walkT += dt * 10; player.scale.y = 1.85 * (1 + .02 * Math.sin(walkT));
+  } else player.scale.y = 1.85;
+  player.position.set(pos.x, .16, pos.z);
+  var d = dist; var ox, oy, oz;
+  for (; d > 1.5; d -= .5) { ox = pos.x + Math.sin(yaw) * Math.cos(pitch) * d; oy = 1.6 + Math.sin(pitch) * d; oz = pos.z + Math.cos(yaw) * Math.cos(pitch) * d; if (!camBlocked(ox, oy, oz)) break; }
+  camera.position.set(ox, oy, oz); camera.lookAt(pos.x, 1.5, pos.z);
+  renderer.render(scene, camera); requestAnimationFrame(tick);
+}
+tick();
+</script>
+</body>
+</html>
