@@ -23,7 +23,6 @@ canvas { display: block; width: 100%; height: 100%; }
 </head>
 <body>
 <canvas id="c"></canvas>
-<div class="hud">Эдово<small id="who"></small><small>Левый круг: идти. Остальной экран: крутить камеру</small></div>
 <a class="btn" id="menu" href="index.html">← Меню</a>
 <button class="btn" id="skin">Сменить скин</button>
 <div id="joy"><div id="knob"></div></div>
@@ -145,22 +144,71 @@ for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
   }
 }
 
-/* ---------- игрок: твой скин из рамки ---------- */
+/* ---------- игрок: настоящая 3D-модель ---------- */
 var chr = null;
 try { var acc = localStorage.getItem('plux_acc') || ''; chr = JSON.parse(localStorage.getItem('plux_chars:' + acc) || '[]')[0] || null; } catch (e) {}
 var gender = chr ? chr.gender : 'male';
-document.getElementById('who').textContent = chr ? chr.name : 'Гость';
-var spriteMat = new THREE.SpriteMaterial({ transparent: true, alphaTest: .4 });
-var player = new THREE.Sprite(spriteMat); player.center.set(.5, 0); player.scale.set(1.2, 1.85, 1); scene.add(player);
-var loader = new THREE.TextureLoader();
-function setSkin(g) {
-  loader.load(g === 'male' ? 'skin10.webp' : 'skin40564.webp', function (t) {
-    spriteMat.map = t; spriteMat.needsUpdate = true;
-    var asp = t.image.width / t.image.height; player.scale.set(1.85 * asp, 1.85, 1);
-  });
+var holder = new THREE.Group(); scene.add(holder);
+var basis = new THREE.Group(); holder.add(basis);
+basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
+var BONE = { thighL: 24, calfL: 25, thighR: 28, calfR: 29, armL: 10, foreL: 11, armR: 16, foreR: 17 };
+var AXIS = new THREE.Vector3(0, 0, 1), qTmp = new THREE.Quaternion();
+var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), phase = 0, amp = 0, face = 0;
+function loadModel(g) {
+  var id = ++loadId, dir = g === 'male' ? 'skin10/' : 'skin40564/';
+  Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }), fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })])
+    .then(function (r) { if (id === loadId) buildChar(r[0], r[1], dir); })
+    .catch(function (e) { console.error(e); });
 }
-setSkin(gender);
-document.getElementById('skin').addEventListener('click', function () { gender = gender === 'male' ? 'female' : 'male'; setSkin(gender); });
+function buildChar(meta, buf, dir) {
+  var nv = meta.nv, o = 0;
+  function take(Type, bytes) { var a = new Type(buf.slice(o, o + bytes)); o += bytes; return a; }
+  var vp = take(Float32Array, nv * 12), nor = take(Int8Array, nv * 3), uv = take(Float32Array, nv * 8);
+  var si = take(Uint8Array, nv * 4), sw = take(Uint8Array, nv * 4), ind = take(Uint16Array, meta.ni * 2);
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(vp, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(si), 4));
+  geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+  geo.setIndex(new THREE.BufferAttribute(ind, 1));
+  meta.groups.forEach(function (gr) { geo.addGroup(gr.start, gr.count, gr.mat); });
+  var mats = meta.mats.map(function (m) {
+    var mat = new THREE.MeshLambertMaterial({ color: m.tex ? 0xffffff : 0x777777, skinning: true });
+    if (m.tex) {
+      var t = texLoader.load(dir + m.tex); t.wrapS = t.wrapT = THREE.RepeatWrapping; mat.map = t;
+      if (m.alpha) { mat.alphaTest = .5; mat.side = THREE.DoubleSide; }
+    }
+    return mat;
+  });
+  var n = meta.parents.length, bones = [], inv = [], mw = [], bq0 = [], pw = [], pwi = [], i;
+  for (i = 0; i < n; i++) { var mi = new THREE.Matrix4().fromArray(meta.inv[i]); inv.push(mi); mw.push(mi.clone().invert()); bones.push(new THREE.Bone()); }
+  for (i = 0; i < n; i++) {
+    var p = meta.parents[i], loc = p < 0 ? mw[i].clone() : mw[p].clone().invert().multiply(mw[i]);
+    loc.decompose(bones[i].position, bones[i].quaternion, bones[i].scale);
+    bq0.push(bones[i].quaternion.clone());
+    var q = new THREE.Quaternion(); if (p >= 0) q.setFromRotationMatrix(new THREE.Matrix4().extractRotation(mw[p]));
+    pw.push(q); pwi.push(q.clone().invert());
+    if (p >= 0) bones[p].add(bones[i]);
+  }
+  var mesh = new THREE.SkinnedMesh(geo, mats); mesh.frustumCulled = false;
+  mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
+  if (chrMesh) basis.remove(chrMesh);
+  chrMesh = mesh; rig = { bones: bones, bq0: bq0, pw: pw, pwi: pwi }; basis.add(mesh); basis.position.y = meta.foot;
+}
+function swing(i, th) { qTmp.setFromAxisAngle(AXIS, th); rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]); }
+function updateChar(dt, target) {
+  amp += (target - amp) * Math.min(1, dt * 10);
+  if (!rig) return;
+  phase += dt * (7 + 5 * amp);
+  var A = .55 * amp, s = Math.sin(phase), c = Math.cos(phase);
+  swing(BONE.thighL, -A * s); swing(BONE.thighR, A * s);
+  swing(BONE.calfL, .9 * amp * Math.max(0, c)); swing(BONE.calfR, .9 * amp * Math.max(0, -c));
+  swing(BONE.armL, .7 * A * s); swing(BONE.armR, -.7 * A * s);
+  swing(BONE.foreL, -.25 * amp); swing(BONE.foreR, -.25 * amp);
+}
+loadModel(gender);
+document.getElementById('skin').addEventListener('click', function () { gender = gender === 'male' ? 'female' : 'male'; loadModel(gender); });
 
 var pos = { x: -HALF + ROAD / 2 + STEP * 2, z: -HALF + ROAD / 2 + STEP * 2 }; /* центральный перекрёсток */
 
@@ -180,7 +228,7 @@ addEventListener('pointerdown', function (e) {
 });
 addEventListener('pointermove', function (e) {
   if (e.pointerId === joyId) moveJoy(e);
-  else if (e.pointerId === camId) { yaw -= (e.clientX - lx) * .006; pitch = Math.max(.12, Math.min(1.1, pitch + (e.clientY - ly) * .005)); lx = e.clientX; ly = e.clientY; }
+  else if (e.pointerId === camId) { yaw -= (e.clientX - lx) * .006; pitch = Math.max(-.25, Math.min(1.4, pitch + (e.clientY - ly) * .005)); lx = e.clientX; ly = e.clientY; }
 });
 function up(e) { if (e.pointerId === joyId) resetJoy(); if (e.pointerId === camId) camId = null; }
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -205,15 +253,18 @@ function tick() {
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
   var m = Math.min(1, Math.hypot(ix, iy));
+  var targetAmp = 0;
   if (m > .05) {
     var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    var sp = (keys.shift ? 9 : 6) * m * dt;
-    var p = collide(pos.x + (rx * ix + fx * iy) / l * sp, pos.z + (rz * ix + fz * iy) / l * sp); pos.x = p.x; pos.z = p.z;
-    walkT += dt * 10; player.scale.y = 1.85 * (1 + .02 * Math.sin(walkT));
-  } else player.scale.y = 1.85;
-  player.position.set(pos.x, .16, pos.z);
+    var sp = (keys.shift ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
+    var p = collide(pos.x + dx * sp, pos.z + dz * sp); pos.x = p.x; pos.z = p.z;
+    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift ? 1.3 : 1));
+  }
+  holder.position.set(pos.x, .16, pos.z);
+  holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
+  updateChar(dt, targetAmp);
   var d = dist; var ox, oy, oz;
-  for (; d > 1.5; d -= .5) { ox = pos.x + Math.sin(yaw) * Math.cos(pitch) * d; oy = 1.6 + Math.sin(pitch) * d; oz = pos.z + Math.cos(yaw) * Math.cos(pitch) * d; if (!camBlocked(ox, oy, oz)) break; }
+  for (; d > 1.5; d -= .5) { ox = pos.x + Math.sin(yaw) * Math.cos(pitch) * d; oy = Math.max(.5, 1.6 + Math.sin(pitch) * d); oz = pos.z + Math.cos(yaw) * Math.cos(pitch) * d; if (!camBlocked(ox, oy, oz)) break; }
   camera.position.set(ox, oy, oz); camera.lookAt(pos.x, 1.5, pos.z);
   renderer.render(scene, camera); requestAnimationFrame(tick);
 }
