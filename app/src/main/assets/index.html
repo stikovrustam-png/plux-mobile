@@ -178,6 +178,19 @@ button:focus:not(:focus-visible) { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .screen:not([hidden]) > *, .overlay:not([hidden]) { animation: none; }
 }
+@media (max-height: 480px) {
+  .screen-head { padding: 8px 14px; }
+  .create-body { padding-top: 4px; }
+  .seg { width: 84px; padding: 8px 6px; gap: 4px; }
+  .seg svg { width: 30px; height: 30px; }
+  .gender-label { margin-top: 8px; }
+  #create .note { margin-top: 4px; }
+  #create .err { margin-top: 4px; }
+  .create-foot { padding: 6px 20px 10px; }
+  .arch { height: clamp(120px, 50vh, 260px); }
+  .slots { padding-bottom: 10px; }
+  .card { padding: 14px 16px; }
+}
 .toast {
   z-index: 20; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px;
