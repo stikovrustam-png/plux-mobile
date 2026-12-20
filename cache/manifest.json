@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "base": "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/",
+ "files": [
+  {
+   "path": "skin10/2.webp",
+   "size": 3756
+  },
+  {
+   "path": "skin10/24hjeans.webp",
+   "size": 13142
+  },
+  {
+   "path": "skin10/3.webp",
+   "size": 1166
+  },
+  {
+   "path": "skin10/4.webp",
+   "size": 706
+  },
+  {
+   "path": "skin10/5.webp",
+   "size": 1240
+  },
+  {
+   "path": "skin10/depan.webp",
+   "size": 5010
+  },
+  {
+   "path": "skin10/dredi.webp",
+   "size": 276
+  },
+  {
+   "path": "skin10/kaydenface.webp",
+   "size": 1874
+  },
+  {
+   "path": "skin10/model.bin",
+   "size": 953838
+  },
+  {
+   "path": "skin10/model.json",
+   "size": 10268
+  },
+  {
+   "path": "skin10/neckcross.webp",
+   "size": 1564
+  },
+  {
+   "path": "skin10/one.webp",
+   "size": 4116
+  },
+  {
+   "path": "skin10/sefatuh.webp",
+   "size": 3502
+  },
+  {
+   "path": "skin10/tex_0026_0.webp",
+   "size": 2034
+  },
+  {
+   "path": "skin40564/cros.webp",
+   "size": 6906
+  },
+  {
+   "path": "skin40564/hair_diff.webp",
+   "size": 1570
+  },
+  {
+   "path": "skin40564/head.webp",
+   "size": 7190
+  },
+  {
+   "path": "skin40564/lowr_diff_001_c_uni.webp",
+   "size": 5378
+  },
+  {
+   "path": "skin40564/model.bin",
+   "size": 567069
+  },
+  {
+   "path": "skin40564/model.json",
+   "size": 9728
+  },
+  {
+   "path": "skin40564/mom_face_base.webp",
+   "size": 3894
+  },
+  {
+   "path": "skin40564/up.webp",
+   "size": 2592
+  }
+ ]
+}

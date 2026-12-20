@@ -1,10 +1,21 @@
 package com.plux.mobile;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -13,13 +24,34 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 public class MainActivity extends Activity {
-    private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
+    private static final String ASSETS = "https://appassets.androidplatform.net/assets/";
+    /** Откуда качаются файлы игры (см. cache/manifest.json в репозитории). */
+    private static final String MANIFEST_URL =
+            "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/manifest.json";
+    private static final String FOLDER = "Plux_Cache";
+    private static final int REQ_STORAGE = 7;
+
     private WebView web;
+    private SharedPreferences prefs;
+    private volatile boolean downloading = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("plux", MODE_PRIVATE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) {
             getWindow().getAttributes().layoutInDisplayCutoutMode =
@@ -31,7 +63,7 @@ public class MainActivity extends Activity {
                 .build();
 
         web = new WebView(this);
-        web.setBackgroundColor(0xFF8FD3F4);
+        web.setBackgroundColor(0xFF000000);
         web.setOnLongClickListener(v -> true);
         web.setHapticFeedbackEnabled(false);
 
@@ -40,6 +72,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
 
+        web.addJavascriptInterface(new Bridge(), "PluxNative");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -48,8 +81,149 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
-        web.loadUrl(HOME);
+        boolean ready = prefs.getBoolean("cache_done", false);
+        web.loadUrl(ASSETS + (ready ? "index.html" : "loading.html"));
     }
+
+    /* ---------- загрузка файлов игры в Download/Plux_Cache ---------- */
+
+    private class Bridge {
+        @JavascriptInterface
+        public void startDownload() {
+            MainActivity.this.runOnUiThread(() -> beginDownload());
+        }
+    }
+
+    private void beginDownload() {
+        if (downloading) return;
+        if (Build.VERSION.SDK_INT < 29
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+            return;
+        }
+        startThread();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_STORAGE) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startThread();
+            else js("onError(" + JSONObject.quote("Нужно разрешение на доступ к памяти") + ")");
+        }
+    }
+
+    private void startThread() {
+        if (downloading) return;
+        downloading = true;
+        new Thread(() -> {
+            try {
+                runDownload();
+            } catch (Exception e) {
+                String m = e.getMessage() == null ? "Ошибка загрузки" : e.getMessage();
+                js("onError(" + JSONObject.quote(m) + ")");
+            } finally {
+                downloading = false;
+            }
+        }).start();
+    }
+
+    private void runDownload() throws Exception {
+        JSONObject m = new JSONObject(readText(MANIFEST_URL));
+        String base = m.getString("base");
+        JSONArray files = m.getJSONArray("files");
+        long total = 0;
+        for (int i = 0; i < files.length(); i++) total += files.getJSONObject(i).getLong("size");
+
+        long done = 0, last = 0;
+        byte[] buf = new byte[65536];
+        js("onProgress(0," + total + ")");
+        for (int i = 0; i < files.length(); i++) {
+            String path = files.getJSONObject(i).getString("path");
+            HttpURLConnection c = open(base + path);
+            try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    done += n;
+                    long now = System.currentTimeMillis();
+                    if (now - last > 100) {
+                        last = now;
+                        js("onProgress(" + done + "," + total + ")");
+                    }
+                }
+            } finally {
+                c.disconnect();
+            }
+        }
+        js("onProgress(" + total + "," + total + ")");
+        prefs.edit().putBoolean("cache_done", true).apply();
+        js("onDone()");
+    }
+
+    private HttpURLConnection open(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent", "PluxMobile");
+        int code = c.getResponseCode();
+        if (code != 200) throw new IOException("Сервер файлов недоступен (код " + code + ")");
+        return c;
+    }
+
+    private String readText(String url) throws IOException {
+        HttpURLConnection c = open(url);
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            return b.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private OutputStream openOut(String path) throws IOException {
+        String dir = FOLDER;
+        String name = path;
+        int s = path.lastIndexOf('/');
+        if (s >= 0) {
+            dir = FOLDER + "/" + path.substring(0, s);
+            name = path.substring(s + 1);
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            String rel = Environment.DIRECTORY_DOWNLOADS + "/" + dir + "/";
+            ContentResolver r = getContentResolver();
+            Uri coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            Cursor cur = r.query(coll, new String[]{MediaStore.MediaColumns._ID},
+                    MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
+                    new String[]{rel, name}, null);
+            if (cur != null) {
+                while (cur.moveToNext()) r.delete(ContentUris.withAppendedId(coll, cur.getLong(0)), null, null);
+                cur.close();
+            }
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, rel);
+            Uri u = r.insert(coll, v);
+            if (u == null) throw new IOException("Не удалось создать файл " + name);
+            OutputStream o = r.openOutputStream(u);
+            if (o == null) throw new IOException("Не удалось записать файл " + name);
+            return o;
+        } else {
+            File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), dir);
+            d.mkdirs();
+            return new FileOutputStream(new File(d, name));
+        }
+    }
+
+    private void js(final String code) {
+        web.post(() -> web.evaluateJavascript(code, null));
+    }
+
+    /* ---------- окно ---------- */
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
@@ -69,7 +243,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         String u = web.getUrl();
         if (u != null && u.contains("edovo.html")) {
-            web.loadUrl(HOME);
+            web.loadUrl(ASSETS + "index.html");
         } else {
             super.onBackPressed();
         }
