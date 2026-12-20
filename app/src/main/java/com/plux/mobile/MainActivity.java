@@ -81,13 +81,17 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
-        boolean ready = prefs.getBoolean("cache_done", false);
-        web.loadUrl(ASSETS + (ready ? "index.html" : "loading.html"));
+        web.loadUrl(ASSETS + "index.html");
     }
 
     /* ---------- загрузка файлов игры в Download/Plux_Cache ---------- */
 
     private class Bridge {
+        @JavascriptInterface
+        public boolean isReady() {
+            return prefs.getBoolean("cache_done", false);
+        }
+
         @JavascriptInterface
         public void startDownload() {
             MainActivity.this.runOnUiThread(() -> beginDownload());

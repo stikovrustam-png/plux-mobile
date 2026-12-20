@@ -11,7 +11,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #cdb99b; tou
 canvas { display: block; width: 100%; height: 100%; }
 .btn { position: fixed; padding: 10px 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.92); color: #0b3a5b; font: 700 13px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
 #menu { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
-#skin { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); }
 #joy { position: fixed; left: calc(28px + env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px)); width: 124px; height: 124px; border-radius: 50%;
   background: rgba(255,255,255,.22); border: 3px solid rgba(255,255,255,.65); }
 #knob { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
@@ -22,7 +21,6 @@ canvas { display: block; width: 100%; height: 100%; }
 <body>
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
-<button class="btn" id="skin">Сменить скин</button>
 <div id="joy"><div id="knob"></div></div>
 <div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
 <script src="three.min.js"></script>
@@ -128,15 +126,25 @@ function tree(x, z) {
 var poleG = new THREE.CylinderGeometry(.1, .14, 6.5, 6), poleM = new THREE.MeshLambertMaterial({ color: 0x3b3b3b }), lampG = new THREE.BoxGeometry(.9, .25, .5), lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
 function lamp(x, z) { put(poleG, poleM, x, 3.3, z); put(lampG, lampM, x, 6.6, z); }
 
+function stationSign(x, wallZ) {
+  var t = tex(512, 128, function (g) {
+    g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
+    g.fillStyle = '#fff'; g.font = 'bold 76px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ВОКЗАЛ', 256, 68);
+  });
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), new THREE.MeshBasicMaterial({ map: t }));
+  m.position.set(x, .16 + 4.6, wallZ - .08); m.rotation.y = Math.PI; scene.add(m);
+}
 var snowMat = new THREE.MeshLambertMaterial({ map: snowTex });
 for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
   var cx = -HALF + ROAD + BLOCK / 2 + i * STEP, cz = -HALF + ROAD + BLOCK / 2 + j * STEP, rot = (i + j) % 2 === 1;
   plane(BLOCK, BLOCK, snowMat, 0.16).position.set(cx, 0.16, cz);
   if (i === 1 && j === 2) { for (var t = 0; t < 30; t++) { tree(cx + (rnd() - .5) * 40, cz + (rnd() - .5) * 40); } continue; }
   for (var row = -1; row <= 1; row += 2) {
-    var len = TILE * (rnd() < .5 ? 5 : 4), dep = TILE * 2, fl = rnd() < .75 ? 2 : 4, off = (rnd() - .5) * 4;
+    var st = (i === 1 && j === 1 && row === -1);
+    var len = st ? TILE * 6 : TILE * (rnd() < .5 ? 5 : 4), dep = TILE * 2, fl = st ? 2 : (rnd() < .75 ? 2 : 4), off = st ? 0 : (rnd() - .5) * 4;
     var u = off, v = row * 11.2;
-    building(rot ? cx + v : cx + u, rot ? cz + u : cz + v, len, dep, fl, Math.floor(rnd() * COLORS.length), rot);
+    building(rot ? cx + v : cx + u, rot ? cz + u : cz + v, len, dep, fl, st ? 1 : Math.floor(rnd() * COLORS.length), rot);
+    if (st) stationSign(cx, cz + v - dep / 2);
   }
   for (var q = 0; q < 3; q++) { var tu = (rnd() - .5) * 36; tree(rot ? cx + (rnd() - .5) * 3 : cx + tu, rot ? cz + tu : cz + (rnd() - .5) * 3); }
   lamp(cx - BLOCK / 2 + 1.5, cz - BLOCK / 2 + 1.5); lamp(cx + BLOCK / 2 - 1.5, cz + BLOCK / 2 - 1.5);
@@ -144,8 +152,8 @@ for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
 
 /* ---------- игрок: настоящая 3D-модель ---------- */
 var chr = null;
-try { var acc = localStorage.getItem('plux_acc') || ''; chr = JSON.parse(localStorage.getItem('plux_chars:' + acc) || '[]')[0] || null; } catch (e) {}
-var gender = chr ? chr.gender : 'male';
+try { chr = JSON.parse(localStorage.getItem('plux_sel') || 'null'); } catch (e) {}
+var gender = chr && chr.gender === 'female' ? 'female' : 'male';
 var holder = new THREE.Group(); scene.add(holder);
 var basis = new THREE.Group(); holder.add(basis);
 basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
@@ -206,12 +214,17 @@ function updateChar(dt, target) {
   swing(BONE.foreL, -.25 * amp); swing(BONE.foreR, -.25 * amp);
 }
 loadModel(gender);
-document.getElementById('skin').addEventListener('click', function () { gender = gender === 'male' ? 'female' : 'male'; loadModel(gender); });
 
-var pos = { x: -HALF + ROAD / 2 + STEP * 2, z: -HALF + ROAD / 2 + STEP * 2 };
+var spawnKey = 'exit'; try { spawnKey = localStorage.getItem('plux_spawn') || 'exit'; } catch (e) {}
+var SX = -HALF + ROAD + BLOCK / 2 + STEP;     /* квартал с вокзалом */
+var SP = spawnKey === 'station'
+  ? { x: SX, z: SX - 11.2 - TILE - 2, yaw: Math.PI, face: Math.PI }
+  : { x: -HALF + ROAD / 2 + STEP * 2, z: -HALF + ROAD / 2 + STEP * 2, yaw: .6, face: 0 };
+var pos = { x: SP.x, z: SP.z };
+face = SP.face; holder.rotation.y = SP.face;
 
 /* ---------- управление: джойстик, вращение 360°, щипок = приближение ---------- */
-var yaw = 0.6, pitch = .28, dist = 5.5, jx = 0, jy = 0, joyId = null, cams = {}, keys = {};
+var yaw = SP.yaw, pitch = .28, dist = 5.5, jx = 0, jy = 0, joyId = null, cams = {}, keys = {};
 var joy = document.getElementById('joy'), knob = document.getElementById('knob');
 function clampDist() { dist = Math.max(1.4, Math.min(16, dist)); }
 function moveJoy(e) {
