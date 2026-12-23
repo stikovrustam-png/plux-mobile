@@ -8,13 +8,11 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#061a2b;color:#fff;font-family:system-ui,Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .view{position:absolute;inset:0;transition:opacity .5s}
 .view.off{opacity:0;pointer-events:none}
-#grid{position:absolute;inset:0;display:grid;gap:6px;padding:6px;box-sizing:border-box;grid-template-columns:1fr 1.45fr 1.45fr 1fr;grid-template-rows:1fr 1fr}
-.t{background-size:cover;background-position:center;filter:grayscale(1) brightness(.4);transform:scale(.97);transition:filter .7s,transform .7s}
-.t.on{filter:none;transform:none}
-.t.tall{grid-row:span 1}
-.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900;font-size:13vh;line-height:.95;text-shadow:0 4px 24px #000,0 0 6px #000;letter-spacing:.02em}
-.logo small{display:block;margin-top:8px;font-size:5vh;background:#fff;color:#0b3a5b;text-shadow:none;letter-spacing:.3em;padding:4px 0 4px .3em}
-#pct{position:absolute;left:calc(20px + env(safe-area-inset-left,0px));bottom:14px;font-weight:900;font-size:13vh;text-shadow:0 2px 14px #000}
+#down{background:url(load_bg.webp) center 55%/cover}
+#row{position:absolute;left:16%;right:12%;bottom:calc(8vh + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:16px}
+#bar{flex:1;height:max(14px,5vh);border-radius:99px;border:3px solid #1f9dff;background:rgba(3,30,84,.7);overflow:hidden;box-shadow:0 0 14px rgba(40,170,255,.6)}
+#fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2ee6ff,#a8f3ff);box-shadow:0 0 12px #4fe0ff;transition:width .08s linear}
+#pct{min-width:4ch;font-weight:900;font-size:7vh;text-shadow:0 2px 10px #00183f}
 #size{position:absolute;right:calc(20px + env(safe-area-inset-right,0px));top:14px;text-align:right;font-weight:800;font-size:14px;text-shadow:0 1px 8px #000}
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(rgba(6,30,52,.82),rgba(6,26,43,.92)),url(bg.webp) center/cover}
 .ring{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#ffce46;animation:spin .9s linear infinite;margin-bottom:10px}
@@ -28,10 +26,8 @@ b{font-size:17px}
 </head>
 <body>
 <div class="view off" id="down">
-  <div id="grid"></div>
-  <div class="logo">PLUX<small>MOBILE</small></div>
   <div id="size"></div>
-  <div id="pct">0%</div>
+  <div id="row"><div id="bar"><div id="fill"></div></div><div id="pct">0%</div></div>
 </div>
 <div class="view center off" id="unpack">
   <div class="ring"></div>
@@ -42,13 +38,11 @@ b{font-size:17px}
 <div id="err" hidden><div id="errmsg"></div><button id="retry">Повторить</button></div>
 <script>
 var $=function(i){return document.getElementById(i)};
-var tiles=[0,2,3,1,4,5,2,0].map(function(n){var d=document.createElement('div');d.className='t';d.style.backgroundImage='url(load_'+n+'.webp)';$('grid').appendChild(d);return d});
-var ORDER=[0,5,2,7,4,1,6,3];
 var target=0,shown=0,total=0,complete=false,timer=null;
 function enter(){location.replace('edovo.html')}
 function draw(){
   $('pct').textContent=Math.floor(shown)+'%';
-  ORDER.forEach(function(t,i){tiles[t].classList.toggle('on',shown>=(i+1)*11.5)});
+  $('fill').style.width=shown+'%';
   if(total) $('size').innerHTML='СКАЧИВАНИЕ<br>'+(total*shown/100/1048576).toFixed(2)+'MB / '+(total/1048576).toFixed(2)+'MB';
 }
 /* проценты идут плавно, даже если файлы скачались мгновенно */
