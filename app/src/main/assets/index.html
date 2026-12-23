@@ -228,6 +228,16 @@ button:focus:not(:focus-visible) { outline: none; }
 #chars .slot { color: #fff; text-shadow: 0 1px 6px #00113d, 0 0 2px #00113d; }
 #chars .skin.ghost { filter: brightness(0) invert(1); opacity: .24; }
 #chars .slot:focus-visible { outline-color: #fff; }
+
+/* главное меню: кнопки привязаны к картинке и не съезжают на любом экране */
+html, body { background: #03103a; }
+.title { display: none; }
+.menu { left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; width: max(100vw, calc(100vh * 2.21971)); height: max(100vh, calc(100vw / 2.21971)); background: url(menu_bg.webp) center / 100% 100% no-repeat; }
+.menu .btn { position: absolute; padding: 0; border-radius: clamp(10px, 3.6vh, 22px); font-size: clamp(1rem, 4.8vh, 1.7rem); }
+.menu .btn:active { transform: none; filter: brightness(.85); }
+.menu #play { left:22.900%;top:73.990%;width:26.806%;height:14.133%; background: #071a3d; color: #fff; border: 2px solid #1e7ff0; box-shadow: 0 0 10px rgba(40,140,255,.7); }
+.menu #shop { left:51.364%;top:75.178%;width:25.789%;height:12.827%; background: linear-gradient(#fff, #dcebff); color: #0a1f45; }
+.gear { z-index: 2; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); background: #e8f2ff; color: #0a1f45; }
 </style>
 </head>
 <body>
