@@ -66,6 +66,10 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFF000000);
         web.setOnLongClickListener(v -> true);
         web.setHapticFeedbackEnabled(false);
+        // экран статичный: без полос прокрутки и растягивания при свайпе
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);

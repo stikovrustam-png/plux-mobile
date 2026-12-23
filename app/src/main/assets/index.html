@@ -238,6 +238,12 @@ html, body { background: #03103a; }
 .menu #play { left:22.900%;top:73.990%;width:26.806%;height:14.133%; background: #071a3d; color: #fff; border: 2px solid #1e7ff0; box-shadow: 0 0 10px rgba(40,140,255,.7); }
 .menu #shop { left:51.364%;top:75.178%;width:25.789%;height:12.827%; background: linear-gradient(#fff, #dcebff); color: #0a1f45; }
 .gear { z-index: 2; top: calc(14px + env(safe-area-inset-top, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); background: #e8f2ff; color: #0a1f45; }
+
+/* статичный экран */
+html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; }
+.menu, .gear, .title { touch-action: none; }
+.screen, .overlay { overscroll-behavior: none; }
+::-webkit-scrollbar { display: none; }
 </style>
 </head>
 <body>
