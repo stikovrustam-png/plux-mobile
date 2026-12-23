@@ -23,12 +23,19 @@ canvas { display: block; width: 100%; height: 100%; }
 #join small { opacity: .65; font-size: 13px; }
 #join i { width: 42px; height: 42px; margin-top: 14px; border-radius: 50%; border: 4px solid rgba(255,255,255,.14); border-top-color: #ffce46; animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+#mini { position: fixed; z-index: 5; top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); width: min(34vh, 160px); height: min(34vh, 160px); pointer-events: none; }
+#jump { position: fixed; right: calc(34px + env(safe-area-inset-right, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 84px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  background: rgba(255,255,255,.22); border: 3px solid rgba(255,255,255,.65); color: #fff; touch-action: none; }
+#jump:active { background: rgba(255,255,255,.5); }
+#jump svg { width: 48px; height: 48px; }
 </style>
 </head>
 <body>
 <div id="join"><div class="mark">PLUX</div><b>ПОДКЛЮЧЕНИЕ К ИГРЕ</b><small id="join-step">Загрузка карты…</small><i></i></div>
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
+<canvas id="mini" width="320" height="320" aria-label="Мини-карта и здоровье"></canvas>
+<button class="btn" id="jump" aria-label="Прыжок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M5 20.5h14"/></svg></button>
 <div id="joy"><div id="knob"></div></div>
 <div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
 <script src="three.min.js"></script>
@@ -249,6 +256,39 @@ addEventListener('resize', resize); resize();
 
 /* ---------- цикл ---------- */
 var clock = new THREE.Clock();
+
+/* ---------- прыжок ---------- */
+var vy = 0, air = false;
+function jump() { if (!air && mapReady) { air = true; vy = 5.8; } }
+document.getElementById('jump').addEventListener('pointerdown', function (e) { e.preventDefault(); jump(); });
+addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
+
+/* ---------- мини-карта и HP ---------- */
+var hp = 100;                                   /* здоровье 0..100 */
+var mini = document.getElementById('mini').getContext('2d'), mapImg = new Image();
+mapImg.src = 'vokzal/map.webp';
+function drawMini() {
+  var C = 160, R = 138, PX = 5.2;               /* PX: пикселей карты на метр */
+  mini.clearRect(0, 0, 320, 320);
+  mini.save(); mini.beginPath(); mini.arc(C, C, R, 0, Math.PI * 2); mini.clip();
+  mini.fillStyle = '#26331f'; mini.fillRect(0, 0, 320, 320);
+  if (mapImg.complete && mapImg.naturalWidth) {
+    mini.translate(C, C); mini.rotate(yaw);
+    var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
+    mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
+  }
+  mini.restore();
+  mini.save(); mini.translate(C, C); mini.rotate(yaw - face);
+  mini.beginPath(); mini.moveTo(0, -18); mini.lineTo(12, 13); mini.lineTo(0, 6); mini.lineTo(-12, 13); mini.closePath();
+  mini.fillStyle = '#fff'; mini.strokeStyle = '#0b3a5b'; mini.lineWidth = 3; mini.fill(); mini.stroke(); mini.restore();
+  /* тёмное кольцо, справа сверху вниз — красная полоса HP */
+  mini.lineWidth = 16; mini.strokeStyle = 'rgba(10,20,35,.75)'; mini.beginPath(); mini.arc(C, C, R + 8, 0, Math.PI * 2); mini.stroke();
+  if (hp > 0) {
+    var bottom = Math.PI / 2;                   /* полоса убывает сверху вниз */
+    mini.lineWidth = 12; mini.strokeStyle = '#ff2e3e'; mini.lineCap = 'round';
+    mini.beginPath(); mini.arc(C, C, R + 8, bottom - Math.PI * Math.min(100, hp) / 100, bottom); mini.stroke();
+  }
+}
 var eye = new THREE.Vector3(), back = new THREE.Vector3();
 function tick() {
   var dt = Math.min(clock.getDelta(), .05);
@@ -261,17 +301,23 @@ function tick() {
     var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
     face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift ? 1.3 : 1));
   }
-  if (mapReady) pos.y += (floorAt(pos.x, pos.z, pos.y) - pos.y) * Math.min(1, dt * 14);
+  if (mapReady) {
+    var ground = floorAt(pos.x, pos.z, pos.y);
+    if (!air && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
+    if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
+    else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
+  }
   holder.position.set(pos.x, pos.y, pos.z);
   holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
   updateChar(dt, targetAmp);
+  if (air && rig) { swing(BONE.thighL, -.6); swing(BONE.thighR, -.25); swing(BONE.calfL, .9); swing(BONE.calfR, .6); }
   eye.set(pos.x, pos.y + 1.55, pos.z);
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   var d = camDistance(eye, back, dist);
   camera.position.copy(eye).addScaledVector(back, d); camera.position.y = Math.max(pos.y + .3, camera.position.y);
   camera.lookAt(eye);
   sky.position.copy(camera.position);
-  renderer.render(scene, camera); requestAnimationFrame(tick);
+  renderer.render(scene, camera); drawMini(); requestAnimationFrame(tick);
 }
 tick();
 /* экран подключения уходит, когда карта загрузилась */
