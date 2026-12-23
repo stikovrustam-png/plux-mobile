@@ -195,13 +195,12 @@ button:focus:not(:focus-visible) { outline: none; }
 #spawn .screen-head h2 { margin-right: auto; text-transform: uppercase; letter-spacing: .02em; }
 #spawn .rules { background: none; color: var(--ink); text-decoration: underline; font-size: .8rem; padding: 8px; }
 .spawn-row { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 1.6vw, 18px); padding: 0 16px 20px; }
-.sp-card { position: relative; flex: none; width: min(14.5vw, 180px); aspect-ratio: 5 / 7; padding: 0; overflow: hidden; border: 2px solid #fff; border-radius: 16px; background: var(--ink); cursor: pointer; transition: transform .15s ease; box-shadow: 0 4px 12px rgba(11,58,91,.35); animation: pxIn .35s ease-out both; }
+.sp-card { position: relative; flex: none; width: min(14.5vw, 180px); aspect-ratio: 266 / 437; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s ease; filter: drop-shadow(0 4px 8px rgba(11,58,91,.35)); animation: pxIn .35s ease-out both; }
 .sp-card:nth-child(2) { animation-delay: .05s; } .sp-card:nth-child(3) { animation-delay: .1s; } .sp-card:nth-child(4) { animation-delay: .15s; } .sp-card:nth-child(5) { animation-delay: .2s; } .sp-card:nth-child(6) { animation-delay: .25s; }
 .sp-card:active { transform: scale(.96); }
 .sp-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sp-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 3px 7px; color: #fff; font: 800 clamp(.5rem, 1.5vw, .75rem)/1.2 "Unbounded", system-ui, sans-serif; text-transform: uppercase; background: linear-gradient(transparent, rgba(4,20,34,.9)); }
-.sp-card i { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(8,35,58,.55); }
-.sp-card i svg { width: 34%; color: #fff; }
+.sp-card i { position: absolute; top: 7%; right: 7%; width: 24%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: rgba(4,24,48,.75); }
+.sp-card i svg { width: 62%; color: #fff; }
 .srv-chars { display: flex; gap: 8px; margin-bottom: 12px; }
 .srv-ch { flex: 1; height: 74px; display: flex; justify-content: center; border-radius: 10px; background: rgba(255,255,255,.12); overflow: hidden; }
 .srv-ch img { height: 150%; object-fit: cover; object-position: top; }
@@ -331,12 +330,12 @@ button:focus:not(:focus-visible) { outline: none; }
     <button class="rules" id="sp-rules">Правила сервера</button>
   </header>
   <div class="spawn-row">
-    <button class="sp-card" id="sp-exit" aria-label="Точка выхода"><img alt="" src="spawn_exit.webp"><span>Точка выхода</span></button>
-    <button class="sp-card" id="sp-station" aria-label="Вокзал"><img alt="" src="spawn_station.webp"><span>Вокзал</span></button>
-    <button class="sp-card locked" aria-label="Квартира"><img alt="" src="sp_flat.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Квартира</span></button>
-    <button class="sp-card locked" aria-label="Дом"><img alt="" src="sp_house.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Дом</span></button>
-    <button class="sp-card locked" aria-label="Семья"><img alt="" src="sp_family.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Семья</span></button>
-    <button class="sp-card locked" aria-label="Фракция"><img alt="" src="sp_faction.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span>Фракция</span></button>
+    <button class="sp-card" id="sp-exit" aria-label="Точка выхода"><img alt="" src="spawn_exit.webp"></button>
+    <button class="sp-card" id="sp-station" aria-label="Вокзал"><img alt="" src="spawn_station.webp"></button>
+    <button class="sp-card locked" aria-label="Квартира"><img alt="" src="sp_flat.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i></button>
+    <button class="sp-card locked" aria-label="Дом"><img alt="" src="sp_house.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i></button>
+    <button class="sp-card locked" aria-label="Семья"><img alt="" src="sp_family.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i></button>
+    <button class="sp-card locked" aria-label="Фракция"><img alt="" src="sp_faction.webp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i></button>
   </div>
 </div>
 
