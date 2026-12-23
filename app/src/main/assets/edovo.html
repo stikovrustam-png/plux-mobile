@@ -28,6 +28,14 @@ canvas { display: block; width: 100%; height: 100%; }
   background: rgba(255,255,255,.22); border: 3px solid rgba(255,255,255,.65); color: #fff; touch-action: none; }
 #jump:active { background: rgba(255,255,255,.5); }
 #jump svg { width: 48px; height: 48px; }
+/* кнопки Plux */
+#jump { position: fixed; right: calc(34px + env(safe-area-inset-right, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 86px; height: 86px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: #fff; touch-action: none;
+  background: rgba(70,190,255,.38); border: 2px solid rgba(160,230,255,.85); }
+#jump.on, #jump:active { background: rgba(70,190,255,.7); transform: scale(.95); }
+#jump svg { width: 52px; height: 52px; }
+#joy { background: rgba(5,22,58,.4); border: 2px solid #3fc8ff; box-shadow: 0 0 12px rgba(63,200,255,.45); }
+#knob { left: 41px; top: 41px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
+#menu { background: rgba(5,22,58,.82); color: #fff; border: 2px solid #3fc8ff; }
 </style>
 </head>
 <body>
@@ -35,7 +43,7 @@ canvas { display: block; width: 100%; height: 100%; }
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
 <canvas id="mini" width="320" height="320" aria-label="Мини-карта и здоровье"></canvas>
-<button class="btn" id="jump" aria-label="Прыжок"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6.5 9.5 12 4l5.5 5.5M5 20.5h14"/></svg></button>
+<button class="btn" id="jump" aria-label="Прыжок, удерживать для бега"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="4" r="2.2" fill="currentColor" stroke="none"/><path d="M13 8.5 10.5 14l4 3v5M13 8.5l-4 1-2 3M13 8.5l2.5 3.5 4 .5M10.5 14 8 18H3.5"/></svg></button>
 <div id="joy"><div id="knob"></div></div>
 <div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
 <script src="three.min.js"></script>
@@ -260,8 +268,17 @@ var clock = new THREE.Clock();
 /* ---------- прыжок ---------- */
 var vy = 0, air = false;
 function jump() { if (!air && mapReady) { air = true; vy = 5.8; } }
-document.getElementById('jump').addEventListener('pointerdown', function (e) { e.preventDefault(); jump(); });
 addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
+
+/* одна кнопка: короткое нажатие — прыжок, удержание + джойстик — бег */
+var running = false, runBtn = document.getElementById('jump'), pressedAt = 0, holdTimer;
+function setRun(on) { running = on; runBtn.classList.toggle('on', on); }
+runBtn.addEventListener('pointerdown', function (e) {
+  e.preventDefault(); runBtn.setPointerCapture(e.pointerId); pressedAt = Date.now();
+  holdTimer = setTimeout(function () { setRun(true); }, 200);
+});
+runBtn.addEventListener('pointerup', function () { if (pressedAt && Date.now() - pressedAt < 200) jump(); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { runBtn.addEventListener(n, function () { clearTimeout(holdTimer); pressedAt = 0; setRun(false); }); });
 
 /* ---------- мини-карта и HP ---------- */
 var hp = 100;                                   /* здоровье 0..100 */
@@ -297,9 +314,9 @@ function tick() {
   var m = Math.min(1, Math.hypot(ix, iy)), targetAmp = 0;
   if (m > .05) {
     var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    var sp = (keys.shift ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
+    var sp = (keys.shift || running ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
     var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
-    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift ? 1.3 : 1));
+    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift || running ? 1.3 : 1));
   }
   if (mapReady) {
     var ground = floorAt(pos.x, pos.z, pos.y);
