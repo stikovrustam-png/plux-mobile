@@ -5,64 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Plux Mobile</title>
 <style>
-html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.bg { position: absolute; inset: 0; background: url(bg.webp) 50% 18% / cover no-repeat; }
-.gray { filter: grayscale(1) brightness(.85); }
-.color { clip-path: inset(0 100% 0 0); transition: clip-path .25s linear; }
-.shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.5), transparent 38%), linear-gradient(to bottom, rgba(0,0,0,.35), transparent 24%); }
-#size, #pct { position: absolute; right: calc(24px + env(safe-area-inset-right, 0px)); color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
-#size[hidden] { display: none; }
-#status { position: absolute; left: calc(24px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); color: #fff; font-weight: 700; font-size: 16px; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
-#size { top: calc(14px + env(safe-area-inset-top, 0px)); font-weight: 700; font-size: 16px; }
-#pct { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); font-weight: 800; font-size: 36px; }
-#err { position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 1px 8px rgba(0,0,0,.8); }
-#err[hidden] { display: none; }
-#err button { margin-top: 12px; padding: 12px 26px; border: 0; border-radius: 12px; background: #fff; color: #0b3a5b; font: 700 15px system-ui, sans-serif; }
+html,body{margin:0;height:100%;overflow:hidden;background:#061a2b;color:#fff;font-family:system-ui,Roboto,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.view{position:absolute;inset:0;transition:opacity .5s}
+.view.off{opacity:0;pointer-events:none}
+#grid{position:absolute;inset:0;display:grid;gap:6px;padding:6px;box-sizing:border-box;grid-template-columns:1fr 1.45fr 1.45fr 1fr;grid-template-rows:1fr 1fr}
+.t{background-size:cover;background-position:center;filter:grayscale(1) brightness(.4);transform:scale(.97);transition:filter .7s,transform .7s}
+.t.on{filter:none;transform:none}
+.t.tall{grid-row:span 1}
+.logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:900;font-size:13vh;line-height:.95;text-shadow:0 4px 24px #000,0 0 6px #000;letter-spacing:.02em}
+.logo small{display:block;margin-top:8px;font-size:5vh;background:#fff;color:#0b3a5b;text-shadow:none;letter-spacing:.3em;padding:4px 0 4px .3em}
+#pct{position:absolute;left:calc(20px + env(safe-area-inset-left,0px));bottom:14px;font-weight:900;font-size:13vh;text-shadow:0 2px 14px #000}
+#size{position:absolute;right:calc(20px + env(safe-area-inset-right,0px));top:14px;text-align:right;font-weight:800;font-size:14px;text-shadow:0 1px 8px #000}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(rgba(6,30,52,.82),rgba(6,26,43,.92)),url(bg.webp) center/cover}
+.ring{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#ffce46;animation:spin .9s linear infinite;margin-bottom:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+b{font-size:17px}
+.dim{font-size:13px;opacity:.65;min-height:1.3em;transition:opacity .25s}
+#err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.75);text-align:center;padding:24px;font-weight:700}
+#err[hidden]{display:none}
+#err button{padding:12px 28px;border:0;border-radius:12px;background:#fff;color:#0b3a5b;font-weight:800;font-size:15px}
 </style>
 </head>
 <body>
-<div class="bg gray"></div>
-<div class="bg color" id="color"></div>
-<div class="shade"></div>
-<div id="size" hidden>0.00/0mb</div>
-<div id="status">Подключение к серверу…</div>
-<div id="pct">0%</div>
+<div class="view off" id="down">
+  <div id="grid"></div>
+  <div class="logo">PLUX<small>MOBILE</small></div>
+  <div id="size"></div>
+  <div id="pct">0%</div>
+</div>
+<div class="view center off" id="unpack">
+  <div class="ring"></div>
+  <b>Распаковка файлов…</b>
+  <div class="dim" id="step"></div>
+  <div class="dim" id="count"></div>
+</div>
 <div id="err" hidden><div id="errmsg"></div><button id="retry">Повторить</button></div>
 <script>
-var color = document.getElementById('color'), sizeEl = document.getElementById('size'), pctEl = document.getElementById('pct');
-var errBox = document.getElementById('err'), errMsg = document.getElementById('errmsg');
-var statusEl = document.getElementById('status');
-function mb(b) { return parseFloat((b / 1048576).toFixed(2)); }
-function draw(p) {
-  p = Math.max(0, Math.min(100, p));
-  color.style.clipPath = 'inset(0 ' + (100 - p) + '% 0 0)';
-  pctEl.textContent = Math.floor(p) + '%';
+var $=function(i){return document.getElementById(i)};
+var tiles=[0,2,3,1,4,5,2,0].map(function(n){var d=document.createElement('div');d.className='t';d.style.backgroundImage='url(load_'+n+'.webp)';$('grid').appendChild(d);return d});
+var ORDER=[0,5,2,7,4,1,6,3];
+var target=0,shown=0,total=0,complete=false,timer=null;
+function enter(){location.replace('edovo.html')}
+function draw(){
+  $('pct').textContent=Math.floor(shown)+'%';
+  ORDER.forEach(function(t,i){tiles[t].classList.toggle('on',shown>=(i+1)*11.5)});
+  if(total) $('size').innerHTML='СКАЧИВАНИЕ<br>'+(total*shown/100/1048576).toFixed(2)+'MB / '+(total/1048576).toFixed(2)+'MB';
 }
-function onProgress(done, total) {
-  sizeEl.hidden = false; draw(total > 0 ? done / total * 100 : 0);
-  sizeEl.textContent = (done / 1048576).toFixed(2) + '/' + mb(total) + 'mb';
+/* проценты идут плавно, даже если файлы скачались мгновенно */
+function animate(){
+  clearInterval(timer);
+  timer=setInterval(function(){
+    shown+=Math.max(0,Math.min(.8,target-shown));
+    draw();
+    if(complete&&shown>=99.9){clearInterval(timer);shown=100;draw();setTimeout(unpack,500)}
+  },50);
 }
-function onDone() { statusEl.textContent = 'Вход в игру…'; setTimeout(function () { location.href = 'edovo.html'; }, 500); }
-function onError(msg) { errMsg.textContent = msg; errBox.hidden = false; }
-function fake(ms, withSize) {      /* пока сервера нет: быстрое "подключение" */
-  var t0 = Date.now(), id = setInterval(function () {
-    var p = Math.min(100, (Date.now() - t0) / ms * 100); draw(p);
-    if (withSize) { sizeEl.hidden = false; sizeEl.textContent = (150 * p / 100).toFixed(2) + '/150mb'; }
-    if (p >= 100) { clearInterval(id); onDone(); }
-  }, 50);
+function onProgress(done,all){total=all;target=all>0?done/all*100:0}
+function onDone(){complete=true;target=100}
+function onError(m){clearInterval(timer);$('errmsg').textContent=m;$('err').hidden=false}
+function unpack(){
+  $('down').classList.add('off');$('unpack').classList.remove('off');
+  var steps=['Декомпрессия игровых архивов','Оптимизация размещения данных','Инициализация системных библиотек','Проверка целостности файлов','Синхронизация хранилища','Разгружаем фуру с текстурами'];
+  var i=0,N=22;
+  (function next(){
+    i++;$('count').textContent='Распаковано '+i+' / '+N;
+    $('step').textContent=steps[Math.min(steps.length-1,Math.floor((i-1)/N*steps.length))];
+    if(i<N) setTimeout(next,260); else setTimeout(function(){
+      try{localStorage.setItem('plux_data','1')}catch(e){}
+      enter();
+    },600);
+  })();
 }
-function start() {
-  errBox.hidden = true; sizeEl.hidden = true; draw(0); statusEl.textContent = 'Подключение к серверу…';
-  var demo = /demo/.test(location.search);
-  if (demo) { statusEl.textContent = 'Загрузка файлов игры…'; fake(6000, true); }
-  else if (window.PluxNative) {
-    if (PluxNative.isReady()) fake(1500, false);
-    else { statusEl.textContent = 'Загрузка файлов игры…'; PluxNative.startDownload(); }
-  } else fake(1500, false);
+function start(){
+  $('err').hidden=true;target=shown=total=0;complete=false;
+  $('down').classList.remove('off');animate();
+  if(window.PluxNative) PluxNative.startDownload();
+  else{total=50*1048576;var p=0,id=setInterval(function(){p+=2;onProgress(total*p/100,total);if(p>=100){clearInterval(id);onDone()}},80)}
 }
-document.getElementById('retry').addEventListener('click', start);
-start();
+$('retry').onclick=start;
+/* данные грузятся один раз: потом сразу в игру */
+var ready=false;
+try{ready=window.PluxNative?PluxNative.isReady():localStorage.getItem('plux_data')==='1'}catch(e){}
+if(ready) enter(); else start();
 </script>
 </body>
 </html>

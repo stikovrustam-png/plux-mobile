@@ -16,16 +16,24 @@ canvas { display: block; width: 100%; height: 100%; }
 #knob { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 #err { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; background: #cdb99b; font-weight: 700; line-height: 1.5; }
 #err code { display: block; margin-top: 12px; padding: 12px; border-radius: 10px; background: #fff; font-size: 12px; word-break: break-all; user-select: text; }
+#join { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff;
+  background: linear-gradient(rgba(6,30,52,.84), rgba(6,26,43,.93)), url(bg.webp) center/cover; transition: opacity .7s; }
+#join.off { opacity: 0; pointer-events: none; }
+#join .mark { font-weight: 900; font-size: 30px; margin-bottom: 8px; }
+#join small { opacity: .65; font-size: 13px; }
+#join i { width: 42px; height: 42px; margin-top: 14px; border-radius: 50%; border: 4px solid rgba(255,255,255,.14); border-top-color: #ffce46; animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="join"><div class="mark">PLUX</div><b>ПОДКЛЮЧЕНИЕ К ИГРЕ</b><small id="join-step">Загрузка карты…</small><i></i></div>
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
 <div id="joy"><div id="knob"></div></div>
 <div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
 <script src="three.min.js"></script>
 <script>
-if (typeof THREE === 'undefined') { document.getElementById('err').style.display = 'grid'; throw new Error('no three'); }
+if (typeof THREE === 'undefined') { document.getElementById('join').style.display = 'none'; document.getElementById('err').style.display = 'grid'; throw new Error('no three'); }
 
 /* ---------- город ---------- */
 var N = 4, BLOCK = 44, ROAD = 16, STEP = BLOCK + ROAD, SIZE = N * BLOCK + (N + 1) * ROAD, HALF = SIZE / 2, FLOOR_H = 3.2, TILE = 6.8, FOG = 0xcdb99b;
@@ -344,6 +352,9 @@ function tick() {
   renderer.render(scene, camera); requestAnimationFrame(tick);
 }
 tick();
+/* экран подключения уходит, когда карта уже нарисована */
+setTimeout(function () { document.getElementById('join-step').textContent = 'Вход на сервер…'; }, 2200);
+setTimeout(function () { document.getElementById('join').classList.add('off'); }, 3500);
 </script>
 </body>
 </html>
