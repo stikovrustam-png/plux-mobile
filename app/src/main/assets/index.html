@@ -212,6 +212,22 @@ button:focus:not(:focus-visible) { outline: none; }
   opacity: 0; pointer-events: none; transition: opacity .2s ease; white-space: nowrap;
 }
 .toast.show { opacity: 1; }
+
+/* выбор сервера */
+#servers { background: var(--bg) url(server_bg.webp) center bottom / cover no-repeat; }
+#servers .srv-wrap { max-width: none; margin: 0; padding: 2px 20px 20px 7vw; width: calc(7vw + 20px + clamp(280px, 34vw, 520px)); max-width: 100%; }
+#servers .srv { background: linear-gradient(#064a91, #07427f); border: 3px solid #7fe0ff; border-radius: 24px; box-shadow: 0 0 18px rgba(127,224,255,.75), inset 0 0 14px rgba(0,20,60,.35); padding: 14px 16px; }
+#servers .srv-cnt { font-weight: 800; }
+#servers .srv-chars { gap: 9px; }
+#servers .srv-ch { position: relative; height: auto; aspect-ratio: 3 / 2; border-radius: 10px; background: rgba(90,180,255,.26); }
+#servers .srv-ch img { position: absolute; top: 4%; left: 50%; height: 165%; transform: translateX(-50%); }
+#servers .srv-ch img.ghost { opacity: .38; }
+#servers .bar { background: #d9f3ff; }
+/* выбор персонажа */
+#chars { background: #04287a url(chars_bg.webp) center / cover no-repeat; color: #fff; }
+#chars .slot { color: #fff; text-shadow: 0 1px 6px #00113d, 0 0 2px #00113d; }
+#chars .skin.ghost { filter: brightness(0) invert(1); opacity: .24; }
+#chars .slot:focus-visible { outline-color: #fff; }
 </style>
 </head>
 <body>
