@@ -129,16 +129,42 @@ function lamp(x, z) { put(poleG, poleM, x, 3.3, z); put(lampG, lampM, x, 6.6, z)
 function stationSign(x, wallZ) {
   var t = tex(512, 128, function (g) {
     g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, 512, 128); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 112);
-    g.fillStyle = '#fff'; g.font = 'bold 76px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ВОКЗАЛ', 256, 68);
+    g.fillStyle = '#fff'; g.font = 'bold 76px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('АРЗАМАС-1', 256, 68);
   });
   var m = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), new THREE.MeshBasicMaterial({ map: t }));
   m.position.set(x, .16 + 4.6, wallZ - .08); m.rotation.y = Math.PI; scene.add(m);
+}
+/* Воскресенский собор: белый, крест в плане, пять куполов */
+function cathedral(x, z) {
+  var W = new THREE.MeshLambertMaterial({ color: 0xf1ede2 }), D = new THREE.MeshLambertMaterial({ color: 0x6f8f86 }),
+      G = new THREE.MeshLambertMaterial({ color: 0xe3b84a }), K = new THREE.MeshLambertMaterial({ color: 0x33404d });
+  function b(w, h, d, m, px, py, pz) { return put(new THREE.BoxGeometry(w, h, d), m, x + px, py, z + pz); }
+  function dome(px, py, pz, r, h) {
+    put(new THREE.CylinderGeometry(r, r, h, 12), W, x + px, py + h / 2, z + pz);
+    put(new THREE.SphereGeometry(r * 1.08, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), D, x + px, py + h, z + pz);
+    var t = py + h + r * 1.08;
+    put(new THREE.SphereGeometry(r * .18, 8, 6), G, x + px, t + r * .15, z + pz);
+    b(.18, 1.8, .18, G, px, t + 1.1, pz); b(.9, .18, .18, G, px, t + 1.5, pz);
+  }
+  b(30, 12, 16, W, 0, 6, 0); b(16, 12, 30, W, 0, 6, 0);
+  b(31, .8, 17, D, 0, 12.4, 0); b(17, .9, 31, D, 0, 12.45, 0);
+  dome(0, 12.8, 0, 6, 7);
+  [-1, 1].forEach(function (a) { [-1, 1].forEach(function (c) { dome(a * 6, 12.8, c * 6, 1.7, 4); }); });
+  [-1, 1].forEach(function (a) {
+    for (var k = -6; k <= 6; k += 2.4) {
+      put(new THREE.CylinderGeometry(.45, .5, 9, 8), W, x + k, 4.5, z + a * 17);
+      put(new THREE.CylinderGeometry(.45, .5, 9, 8), W, x + a * 17, 4.5, z + k);
+    }
+    b(14, 1.6, 3, W, 0, 9.8, a * 16.2); b(3, 1.6, 14, W, a * 16.2, 9.8, 0);
+    b(2.4, 4, .2, K, 0, 2, a * 15.05); b(.2, 4, 2.4, K, a * 15.05, 2, 0);
+  });
+  boxes.push({ x: x, z: z, hx: 17.5, hz: 8, h: 22 }, { x: x, z: z, hx: 8, hz: 17.5, h: 22 });
 }
 var snowMat = new THREE.MeshLambertMaterial({ map: snowTex });
 for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
   var cx = -HALF + ROAD + BLOCK / 2 + i * STEP, cz = -HALF + ROAD + BLOCK / 2 + j * STEP, rot = (i + j) % 2 === 1;
   plane(BLOCK, BLOCK, snowMat, 0.16).position.set(cx, 0.16, cz);
-  if (i === 1 && j === 2) { for (var t = 0; t < 30; t++) { tree(cx + (rnd() - .5) * 40, cz + (rnd() - .5) * 40); } continue; }
+  if (i === 1 && j === 2) { cathedral(cx, cz); continue; }
   for (var row = -1; row <= 1; row += 2) {
     var st = (i === 1 && j === 1 && row === -1);
     var len = st ? TILE * 6 : TILE * (rnd() < .5 ? 5 : 4), dep = TILE * 2, fl = st ? 2 : (rnd() < .75 ? 2 : 4), off = st ? 0 : (rnd() - .5) * 4;
@@ -149,6 +175,33 @@ for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
   for (var q = 0; q < 3; q++) { var tu = (rnd() - .5) * 36; tree(rot ? cx + (rnd() - .5) * 3 : cx + tu, rot ? cz + tu : cz + (rnd() - .5) * 3); }
   lamp(cx - BLOCK / 2 + 1.5, cz - BLOCK / 2 + 1.5); lamp(cx + BLOCK / 2 - 1.5, cz + BLOCK / 2 - 1.5);
 }
+
+/* ---------- Арзамас: Тёша, мост, стела, гуси, улицы ---------- */
+function lam(c) { return new THREE.MeshLambertMaterial({ color: c }); }
+function box(w, h, d, m, x, y, z) { return put(new THREE.BoxGeometry(w, h, d), m, x, y, z); }
+function sign(text, w, x, y, z, ry) {
+  var t = tex(512, 96, function (g) {
+    g.fillStyle = '#1f3a5f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff';
+    g.font = 'bold 54px system-ui, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50, 490);
+  });
+  var m = put(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }), x, y, z);
+  m.rotation.y = ry || 0;
+}
+plane(18, SIZE + 300, lam(0x6f93a8), 0.02).position.x = HALF + 17;
+box(26, .3, ROAD, lam(0x8a857a), HALF + 17, .05, 0);
+sign('р. Тёша', 6, HALF + 5, 2.6, 10, -Math.PI / 2);
+[-1, 1].forEach(function (k) { box(.3, 4, .3, lam(0x444444), 9, 2, k * 2 - 14); });
+sign('АРЗАМАС', 8, 9, 4.4, -14, -Math.PI / 4);
+sign('пр. Ленина', 4, -9, 3.6, 9, Math.PI / 4);
+sign('ул. Калинина', 4, -51, 3.6, -9, Math.PI / 4);
+sign('Соборная площадь', 7, -30, 3, 7, 0);
+function goose(x, z) {
+  var w = lam(0xf2efe6), o = lam(0xe08a2e);
+  put(new THREE.SphereGeometry(.6, 8, 6), w, x, 1, z).scale.set(1, .8, 1.5);
+  box(.22, .9, .22, w, x, 1.6, z + .65); box(.35, .3, .45, w, x, 2.1, z + .75);
+  box(.18, .12, .35, o, x, 2.05, z + 1.1); box(.1, .5, .1, o, x - .2, .35, z); box(.1, .5, .1, o, x + .2, .35, z);
+}
+goose(12, 11); goose(13.8, 12.5); goose(11.5, 13.6);
 
 /* ---------- игрок: настоящая 3D-модель ---------- */
 var chr = null;
@@ -266,7 +319,8 @@ function collide(x, z) {
     var b = boxes[i], ox = b.hx + .5 - Math.abs(x - b.x), oz = b.hz + .5 - Math.abs(z - b.z);
     if (ox > 0 && oz > 0) { if (ox < oz) x += x > b.x ? ox : -ox; else z += z > b.z ? oz : -oz; }
   }
-  var lim = HALF + 20; return { x: Math.max(-lim, Math.min(lim, x)), z: Math.max(-lim, Math.min(lim, z)) };
+  var lim = HALF + 30; var east = Math.abs(z) < ROAD / 2 - 1 ? HALF + 30 : HALF + 7; /* в реку только по мосту */
+  return { x: Math.max(-lim, Math.min(east, x)), z: Math.max(-lim, Math.min(lim, z)) };
 }
 function camBlocked(x, y, z) { for (var i = 0; i < boxes.length; i++) { var b = boxes[i]; if (y < b.h + .6 && Math.abs(x - b.x) < b.hx + .3 && Math.abs(z - b.z) < b.hz + .3) return true; } return false; }
 function tick() {
