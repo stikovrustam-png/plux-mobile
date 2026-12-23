@@ -191,20 +191,16 @@ button:focus:not(:focus-visible) { outline: none; }
   .slots { padding-bottom: 10px; }
   .card { padding: 14px 16px; }
 }
-#spawn { background: radial-gradient(ellipse at 15% 85%, rgba(120,60,220,.38), transparent 50%), radial-gradient(ellipse at 85% 25%, rgba(60,80,230,.32), transparent 55%), linear-gradient(#140a30, #2a1458); color: #fff; }
 #spawn:not([hidden]) { display: flex; flex-direction: column; }
-#spawn .screen-head h2 { color: #fff; margin-right: auto; font-size: clamp(1.05rem, 3.6vw, 1.5rem); letter-spacing: .02em; text-transform: uppercase; }
-#spawn .back { background: transparent; border: 2px solid rgba(255,255,255,.6); color: #fff; border-radius: 50%; }
-#spawn .rules { background: none; color: #ffc61a; text-decoration: underline; font-size: .8rem; padding: 8px; }
-.spawn-row { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(2px, 1vw, 10px); padding: 0 12px 16px; }
-.sp-card, .sp-lock { width: min(15.5vw, 190px); flex: none; }
-.sp-card { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s ease; }
+#spawn .screen-head h2 { margin-right: auto; text-transform: uppercase; letter-spacing: .02em; }
+#spawn .rules { background: none; color: var(--ink); text-decoration: underline; font-size: .8rem; padding: 8px; }
+.spawn-row { flex: 1; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 1.6vw, 18px); padding: 0 16px 20px; }
+.sp-card, .sp-lock { width: min(14.5vw, 180px); aspect-ratio: 5 / 7; flex: none; border-radius: 16px; box-sizing: border-box; }
+.sp-card { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s ease; filter: drop-shadow(0 4px 10px rgba(11,58,91,.35)); }
 .sp-card:active { transform: scale(.96); }
-.sp-card img { display: block; width: 100%; height: auto; pointer-events: none; }
-.sp-lock { aspect-ratio: .72; display: grid; place-items: center; border-radius: 18px; transform: rotate(4deg) skewY(-2deg);
-  background: linear-gradient(160deg, rgba(40,30,110,.75), rgba(14,10,40,.85)); border: 2px solid rgba(110,110,255,.5);
-  box-shadow: 0 0 16px rgba(120,80,255,.35), inset 0 0 18px rgba(80,60,200,.25); }
-.sp-lock svg { width: 36%; color: #fff; opacity: .85; }
+.sp-card img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.sp-lock { display: grid; place-items: center; background: rgba(255,255,255,.3); border: 2px solid rgba(255,255,255,.8); }
+.sp-lock svg { width: 36%; color: #fff; }
 .toast {
   z-index: 20; position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 12px;
@@ -251,9 +247,17 @@ button:focus:not(:focus-visible) { outline: none; }
       <button class="btn main" id="n-go">Войти</button>
     </div>
 
-    <hr class="divider">
-    <button class="btn guest" id="guest">Войти как гость</button>
-    <p class="note">Если войти как гость, ваши данные не сохраняются.</p>
+    <div id="guest-wrap">
+      <hr class="divider">
+      <button class="btn guest" id="guest">Войти как гость</button>
+      <p class="note">Для гостя нужно только имя. Оно навсегда останется за вами.</p>
+    </div>
+    <div id="form-guest" hidden>
+      <label class="field"><span>Имя (ваш логин навсегда)</span><input id="gu-nick" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <p class="err" id="gu-err" role="alert"></p>
+      <button class="btn main" id="gu-go">Продолжить</button>
+      <button class="btn guest" id="gu-back" style="margin-top: 8px;">Назад</button>
+    </div>
   </section>
 </div>
 
@@ -389,7 +393,18 @@ document.getElementById('n-go').addEventListener('click', function () {
   if (!nick || !pass) { err.textContent = 'Введите ник и пароль.'; return; }
   err.textContent = ''; closeLogin('Вход подключим к серверу позже', nick);
 });
-document.getElementById('guest').addEventListener('click', function () { closeLogin('Вы вошли как гость', ''); });
+var guestForm = document.getElementById('form-guest'), guestWrap = document.getElementById('guest-wrap'), tabsBox = document.querySelector('.tabs');
+function guestMode(on) {
+  guestForm.hidden = !on; guestWrap.hidden = on; tabsBox.hidden = on;
+  if (on) { fG.hidden = true; fN.hidden = true; } else pick(true);
+}
+document.getElementById('guest').addEventListener('click', function () { guestMode(true); });
+document.getElementById('gu-back').addEventListener('click', function () { guestMode(false); });
+document.getElementById('gu-go').addEventListener('click', function () {
+  var n = document.getElementById('gu-nick').value.trim(), err = document.getElementById('gu-err');
+  if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,16}$/.test(n)) { err.textContent = 'Имя: 3–16 символов, буквы, цифры или _.'; return; }
+  err.textContent = ''; closeLogin('Добро пожаловать, ' + n, n);
+});
 
 /* Создание персонажа */
 var crt = document.getElementById('create'), cErr = document.getElementById('c-err');
