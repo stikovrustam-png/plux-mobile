@@ -85,6 +85,19 @@ canvas { display: block; width: 100%; height: 100%; }
 #tag[hidden] { display: none; }
 #tag div { width: 70px; height: 6px; margin: 3px auto 0; border-radius: 3px; background: rgba(10,20,35,.8); overflow: hidden; }
 #tag b { display: block; height: 100%; width: 100%; background: #5fc8ff; }
+#money { left: 82px; width: 76px; min-width: 0; padding: 0; }
+#chat { left: 177px; top: calc(8px + env(safe-area-inset-top, 0px)); width: min(58vw, 500px); height: 101px; font-size: 11px; line-height: 12.5px; }
+#chatLog { display: block; max-height: 100px; overflow: hidden; }
+#chatLog div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#chatLog time { display: inline-block; width: 30px; color: #fff; }
+#chatLog .sys span { color: #5fc8ff; }
+#chatForm { left: 177px; top: calc(111px + env(safe-area-inset-top, 0px)); width: min(503px, calc(100vw - 187px)); height: 34px; gap: 6px; }
+#chatForm button, #chatInput { height: 34px; box-sizing: border-box; border: 0; border-radius: 10px; background: rgba(20,24,30,.7); color: #fff; font: 700 12px system-ui, Arial, sans-serif; }
+#chatForm button { flex: none; width: 30px; padding: 0; }
+#chatForm #chatIcon { width: 33px; }
+#chatForm #chatMode { width: 46px; }
+#chatInput { font-weight: 500; font-size: 13px; padding: 0 10px; }
+#chatForm #chatSend { width: 36px; background: #3f97d8; }
 </style>
 </head>
 <body>
@@ -94,8 +107,8 @@ canvas { display: block; width: 100%; height: 100%; }
 <button id="bag" aria-label="Инвентарь"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5V4a3 3 0 0 1 6 0v1h-2V4a1 1 0 0 0-2 0v1z"/><path d="M5 11a7 7 0 0 1 14 0v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zm3 2v5h8v-5zm1.5 1.5h5v1.5h-5z" fill-rule="evenodd"/></svg></button>
 <button id="mic" aria-label="Микрофон"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg></button>
 <div id="money">750 ₽</div>
-<div id="chat"><div id="chatLog"></div><div id="chatHint">Нажми, чтобы написать…</div></div>
-<form id="chatForm" hidden><input id="chatInput" maxlength="90" autocomplete="off" placeholder="Сообщение"><button id="chatSend">➤</button></form>
+<div id="chat"><div id="chatLog"></div></div>
+<form id="chatForm" hidden><button type="button" id="chatIcon" aria-label="Закрыть чат">💬</button><button type="button" id="chatMode">РП ▾</button><input id="chatInput" maxlength="90" autocomplete="off" placeholder="Нажмите для ввода"><button id="chatSend" aria-label="Отправить">➤</button><button type="button" id="chatUp" aria-label="Выше">▲</button><button type="button" id="chatDown" aria-label="Ниже">▼</button></form>
 <div id="tag" hidden>Ivan_Petrov [2]<div><b></b></div></div>
 <div id="exit" hidden><button id="exitClose" aria-label="Вернуться в игру">✕</button><button id="exitGo">ВЫХОД ИЗ ИГРЫ</button></div>
 <canvas id="mini" width="320" height="320" aria-label="Мини-карта и здоровье"></canvas>
@@ -447,13 +460,25 @@ chatBox.addEventListener('click', openChat);
 chatInput.addEventListener('keydown', function (e) { e.stopPropagation(); });
 chatForm.addEventListener('submit', function (e) {
   e.preventDefault();
-  var text = chatInput.value.trim(), log = document.getElementById('chatLog');
-  if (text) {
-    var line = document.createElement('div'); line.textContent = (chr && chr.name || 'Гость') + ': ' + text; log.appendChild(line);
-    while (log.children.length > 5) log.removeChild(log.firstChild);
-  }
+  var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
+  if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
 });
+
+var chatLog = document.getElementById('chatLog'), ooc = false;
+function addLine(text, system) {
+  var line = document.createElement('div'), t = document.createElement('time'), body = document.createElement('span');
+  t.textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  body.textContent = ' ' + text; if (system) line.className = 'sys';
+  line.appendChild(t); line.appendChild(body); chatLog.appendChild(line);
+  while (chatLog.children.length > 50) chatLog.removeChild(chatLog.firstChild);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+['Подключение к серверу...', 'Вход в игру', 'Добро пожаловать в Plux Mobile RolePlay!'].forEach(function (t) { addLine(t, true); });
+document.getElementById('chatIcon').addEventListener('click', closeChat);
+document.getElementById('chatMode').addEventListener('click', function () { ooc = !ooc; this.textContent = (ooc ? 'ООС' : 'РП') + ' ▾'; });
+document.getElementById('chatUp').addEventListener('click', function () { chatLog.scrollTop -= 50; });
+document.getElementById('chatDown').addEventListener('click', function () { chatLog.scrollTop += 50; });
 
 tick();
 /* экран подключения уходит, когда карта загрузилась */
