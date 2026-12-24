@@ -16,12 +16,11 @@ canvas { display: block; width: 100%; height: 100%; }
 #knob { position: absolute; left: 34px; top: 34px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 #err { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; background: #cdb99b; font-weight: 700; line-height: 1.5; }
 #err code { display: block; margin-top: 12px; padding: 12px; border-radius: 10px; background: #fff; font-size: 12px; word-break: break-all; user-select: text; }
-#join { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff;
-  background: linear-gradient(rgba(6,30,52,.84), rgba(6,26,43,.93)), url(bg.webp) center/cover; transition: opacity .7s; }
+#join { position: fixed; inset: 0; z-index: 50; overflow: hidden; color: #fff; background: #04287a; transition: opacity .7s; }
 #join.off { opacity: 0; pointer-events: none; }
-#join .mark { font-weight: 900; font-size: 30px; margin-bottom: 8px; }
-#join small { opacity: .65; font-size: 13px; }
-#join i { width: 42px; height: 42px; margin-top: 14px; border-radius: 50%; border: 4px solid rgba(255,255,255,.14); border-top-color: #ffce46; animation: spin .9s linear infinite; }
+#join .stage { position:absolute;left:50%;transform:translateX(-50%);top:calc((100vh - max(100vh,50.267vw))*.65);width:max(100vw,198.94vh);height:max(100vh,50.267vw);background:url(join_bg.webp) center/100% 100% no-repeat; }
+#join i { position: absolute; left:48.611%;top:69.926%;width:4.380%;height:8.714%; box-sizing: border-box; border-radius: 50%; border: max(5px, .9vh) solid rgba(30,140,255,.45); border-top-color: #bff4ff; animation: spin .9s linear infinite; }
+#join-step { position: absolute; left: 0; right: 0; top: 85%; text-align: center; font-weight: 700; text-shadow: 0 1px 6px #00113d; }
 @keyframes spin { to { transform: rotate(360deg); } }
 #mini { position: fixed; z-index: 5; top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); width: min(34vh, 160px); height: min(34vh, 160px); pointer-events: none; }
 #jump { position: fixed; right: calc(34px + env(safe-area-inset-right, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 84px; padding: 0; display: grid; place-items: center; border-radius: 50%;
@@ -39,7 +38,7 @@ canvas { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-<div id="join"><div class="mark">PLUX</div><b>ПОДКЛЮЧЕНИЕ К ИГРЕ</b><small id="join-step">Загрузка карты…</small><i></i></div>
+<div id="join" aria-label="Подключение к игре"><div class="stage"><i></i><small id="join-step"></small></div></div>
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
 <canvas id="mini" width="320" height="320" aria-label="Мини-карта и здоровье"></canvas>
@@ -339,7 +338,6 @@ function tick() {
 tick();
 /* экран подключения уходит, когда карта загрузилась */
 mapLoad.then(function () {
-  document.getElementById('join-step').textContent = 'Вход на сервер…';
   setTimeout(function () { document.getElementById('join').classList.add('off'); }, 2000);
 }).catch(function (e) { document.getElementById('join-step').textContent = 'Не удалось загрузить карту'; console.error(e); });
 </script>

@@ -22,6 +22,11 @@ b{font-size:17px}
 #err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.75);text-align:center;padding:24px;font-weight:700}
 #err[hidden]{display:none}
 #err button{padding:12px 28px;border:0;border-radius:12px;background:#fff;color:#0b3a5b;font-weight:800;font-size:15px}
+#unpack{overflow:hidden}
+.stage{position:absolute;left:50%;transform:translateX(-50%);top:calc((100vh - max(100vh,50.267vw))*.65);width:max(100vw,198.94vh);height:max(100vh,50.267vw);background:url(unpack_bg.webp) center/100% 100% no-repeat}
+#ubar{position:absolute;left:27.511%;top:62.062%;width:38.088%;height:5.845%;box-sizing:border-box;border-radius:99px;border:3px solid #1f9dff;background:rgba(3,40,130,.75);overflow:hidden;box-shadow:0 0 14px rgba(40,170,255,.6)}
+#ufill{height:100%;width:0;border-radius:99px;background:linear-gradient(#8ff2ff,#35d9ff);box-shadow:0 0 12px #4fe0ff;transition:width .26s linear}
+#upct{position:absolute;left:66.774%;top:61.849%;width:6.410%;height:6.376%;display:flex;align-items:center;font-weight:800;font-size:max(4.6vh,2.07vw)}
 </style>
 </head>
 <body>
@@ -29,11 +34,8 @@ b{font-size:17px}
   <div id="size"></div>
   <div id="row"><div id="bar"><div id="fill"></div></div><div id="pct">0%</div></div>
 </div>
-<div class="view center off" id="unpack">
-  <div class="ring"></div>
-  <b>Распаковка файлов…</b>
-  <div class="dim" id="step"></div>
-  <div class="dim" id="count"></div>
+<div class="view off" id="unpack">
+  <div class="stage"><div id="ubar"><div id="ufill"></div></div><div id="upct">0%</div></div>
 </div>
 <div id="err" hidden><div id="errmsg"></div><button id="retry">Повторить</button></div>
 <script>
@@ -59,11 +61,9 @@ function onDone(){complete=true;target=100}
 function onError(m){clearInterval(timer);$('errmsg').textContent=m;$('err').hidden=false}
 function unpack(){
   $('down').classList.add('off');$('unpack').classList.remove('off');
-  var steps=['Декомпрессия игровых архивов','Оптимизация размещения данных','Инициализация системных библиотек','Проверка целостности файлов','Синхронизация хранилища','Разгружаем фуру с текстурами'];
   var i=0,N=22;
   (function next(){
-    i++;$('count').textContent='Распаковано '+i+' / '+N;
-    $('step').textContent=steps[Math.min(steps.length-1,Math.floor((i-1)/N*steps.length))];
+    i++;var p=Math.round(i/N*100);$('ufill').style.width=p+'%';$('upct').textContent=p+'%';
     if(i<N) setTimeout(next,260); else setTimeout(function(){
       try{localStorage.setItem('plux_data','1')}catch(e){}
       enter();
