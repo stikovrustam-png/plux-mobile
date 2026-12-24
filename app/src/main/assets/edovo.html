@@ -38,6 +38,10 @@ canvas { display: block; width: 100%; height: 100%; }
 #punch { position: fixed; right: calc(40px + env(safe-area-inset-right, 0px)); bottom: calc(132px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; }
 #jump, #punch, #jump.on, #jump:active, #punch.on { background: none; border: 0; padding: 0; }
 #jump.on, #jump:active, #punch.on { filter: brightness(1.35); }
+#jump { width: 64px; height: 64px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+#punch { width: 53px; height: 53px; right: calc(20px + env(safe-area-inset-right, 0px)); bottom: calc(97px + env(safe-area-inset-bottom, 0px)); }
+#joy { display: none; right: auto; bottom: auto; background: rgba(60,62,66,.45); border: 2px solid rgba(170,172,176,.7); box-shadow: none; }
+#knob { background: rgba(170,172,176,.8); border-color: rgba(225,226,228,.9); }
 </style>
 </head>
 <body>
@@ -250,11 +254,14 @@ function moveJoy(e) {
   var r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
   jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .7 + 'px,' + dy / len * k * R * .7 + 'px)';
 }
-function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; }
+function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; joy.style.display = 'none'; }
 addEventListener('pointerdown', function (e) {
   if (e.target.closest && e.target.closest('.btn')) return;
-  var r = joy.getBoundingClientRect(), R = r.width / 2;
-  if (joyId === null && Math.hypot(e.clientX - (r.left + R), e.clientY - (r.top + R)) < R * 1.5) { joyId = e.pointerId; moveJoy(e); }
+  if (joyId === null && e.clientX < innerWidth * .5) {   /* левая половина: джойстик под пальцем */
+    joyId = e.pointerId; joy.style.display = 'block';
+    joy.style.left = e.clientX - joy.offsetWidth / 2 + 'px'; joy.style.top = e.clientY - joy.offsetHeight / 2 + 'px';
+    moveJoy(e);
+  }
   else cams[e.pointerId] = { x: e.clientX, y: e.clientY };
 });
 addEventListener('pointermove', function (e) {
