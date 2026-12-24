@@ -228,45 +228,101 @@ function buildChar(meta, buf, dir) {
 }
 function swing(i, th) { qTmp.setFromAxisAngle(AXIS, th); rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]); }
 /*ANIM-START*/
-/* ---------- анимации: углы суставов (минус = вперёд; колено +, локоть -) ---------- */
-var JOINTS = ['thighL', 'calfL', 'thighR', 'calfR', 'armL', 'foreL', 'armR', 'foreR', 'spine', 'chest', 'head', 'bob'];
+/* ---------- анимации: свои ключевые позы. Минус = вперёд, колено +, локоть - ---------- */
+var JOINTS = ['thighL', 'calfL', 'footL', 'thighR', 'calfR', 'footR', 'armL', 'foreL', 'armR', 'foreR', 'spine', 'chest', 'head', 'twist', 'bob'];
+/* длительности и порядок: старт → цикл → стоп; толчок → полёт → приземление; прыжок на край → вис → подтягивание → встать */
+var DUR = { start: .27, stop: .33, launch: .14, glide: .47, land: .2, hard: .75, cjump: .36, cidle: .16, cpull: .67, cstand: .6, cfinish: .2 };
+/* шаг разложен на 8 ключей (левая нога; правая со сдвигом на полцикла): касание → опора → толчок → мах */
+var GAIT = {
+  walk:   { hip: [-.46, -.36, -.08, .2, .24, -.1, -.45, -.54], knee: [.06, .3, .12, .08, .5, 1.1, .8, .12], toe: [-.2, 0, 0, .1, .35, .15, 0, -.15],
+            arm: .34, elbow: [-.18, -.42], spine: .04, chest: .02, head: 0, twist: .1, lift: 0 },
+  run:    { hip: [-.55, -.3, .08, .5, .3, -.35, -1.0, -.8], knee: [.3, .72, .5, .35, 1.45, 1.95, 1.25, .42], toe: [-.1, 0, .05, .45, .5, .2, 0, -.1],
+            arm: .85, elbow: [-1.25, -1.7], spine: .15, chest: .09, head: -.14, twist: .2, lift: .09 },
+  sprint: { hip: [-.7, -.35, .15, .72, .42, -.55, -1.35, -1.05], knee: [.35, .7, .42, .3, 1.75, 2.3, 1.5, .5], toe: [-.1, 0, .1, .55, .55, .2, 0, -.1],
+            arm: 1.2, elbow: [-1.4, -1.85], spine: .26, chest: .13, head: -.24, twist: .24, lift: .11 }
+};
+function curve(k, u) {                       /* плавный замкнутый сплайн по ключам */
+  var n = k.length, x = ((u % 1) + 1) % 1 * n, i = Math.floor(x), f = x - i;
+  var a = k[(i + n - 1) % n], b = k[i % n], c = k[(i + 1) % n], d = k[(i + 2) % n];
+  return b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+}
+function keys(list, u) {                     /* разовое движение: [[доля, поза], ...] */
+  u = Math.max(0, Math.min(1, u));
+  var i = 0; while (i < list.length - 2 && u > list[i + 1][0]) i++;
+  var a = list[i], b = list[i + 1], f = (u - a[0]) / (b[0] - a[0]), o = {}; f = f * f * (3 - 2 * f);
+  JOINTS.forEach(function (j) { var x = a[1][j] || 0; o[j] = x + ((b[1][j] || 0) - x) * f; });
+  return o;
+}
+var STAND = { armL: .02, armR: .02, foreL: -.14, foreR: -.14 };
+var CROUCH = { thighL: -.7, calfL: 1.3, thighR: -.55, calfR: 1.15, armL: .55, armR: .55, foreL: -.5, foreR: -.5, spine: .3, chest: .1, head: -.2 };
+var PUSH = { thighL: -.15, calfL: .2, thighR: .25, calfR: .35, footL: .4, footR: .4, armL: -1.3, armR: -1.3, foreL: -.5, foreR: -.5, spine: .06 };
+var TUCK = { thighL: -1.25, calfL: 1.4, thighR: -.55, calfR: 1.5, armL: -.7, armR: -1.0, foreL: -.8, foreR: -.6, spine: .2, chest: .08, head: -.12 };
+var SPLIT = { thighL: -1.3, calfL: .55, thighR: .55, calfR: 1.55, footR: .4, armL: .7, foreL: -.9, armR: -1.35, foreR: -.6, spine: .22, chest: .08, head: -.16, twist: -.2 };
+var REACH = { thighL: -.6, calfL: .5, thighR: -.3, calfR: .7, armL: -.5, armR: -.5, foreL: -.45, foreR: -.45, spine: .12 };
+var SQUAT = { thighL: -1.35, calfL: 2.2, thighR: -.9, calfR: 1.9, armL: -.9, armR: -.3, foreL: -.7, foreR: -1.0, spine: .55, chest: .2, head: -.45 };
+var HANG = { armL: -3.0, armR: -3.0, foreL: -.12, foreR: -.12, thighL: -.12, calfL: .35, thighR: .05, calfR: .2, head: -.28, footL: .3, footR: .3 };
+var PULL1 = { armL: -2.45, armR: -2.45, foreL: -1.0, foreR: -1.0, thighL: -.7, calfL: 1.3, thighR: -.1, calfR: .6, spine: .12, head: -.15 };
+var PULL2 = { armL: -1.0, armR: -1.0, foreL: -1.9, foreR: -1.9, thighL: -.35, calfL: 1.0, thighR: .15, calfR: .5, spine: .3, chest: .15, head: -.3 };
+var PRESS = { armL: .05, armR: .05, foreL: -.25, foreR: -.25, thighL: -1.6, calfL: 1.9, thighR: .2, calfR: .55, spine: .55, chest: .22, head: -.4 };
+function legHeight(t, c) { return .45 * Math.cos(t) + .45 * Math.cos(t + c); }
+function ground(p) { return Math.max(legHeight(p.thighL, p.calfL), legHeight(p.thighR, p.calfR)) - .9; }   /* опорная нога стоит на полу */
 function poseFor(state, ph, t) {
-  var s = Math.sin(ph), c = Math.cos(ph), up = Math.max(0, c), dn = Math.max(0, -c), p = {};
-  JOINTS.forEach(function (k) { p[k] = 0; });
-  function set(o) { for (var k in o) p[k] = o[k]; return p; }
+  var p = {}, g = GAIT[state]; JOINTS.forEach(function (k) { p[k] = 0; });
+  if (g) {
+    var u = ph / (Math.PI * 2), sw = Math.cos(ph), air;
+    [['L', 0], ['R', .5]].forEach(function (s) {
+      var h = curve(g.hip, u + s[1]), k = curve(g.knee, u + s[1]);
+      p['thigh' + s[0]] = h; p['calf' + s[0]] = k; p['foot' + s[0]] = -(h + k) * .65 + curve(g.toe, u + s[1]);
+    });
+    /* руки против ног, локоть сгибается сильнее на выносе вперёд */
+    p.armL = g.arm * sw + g.arm * .08; p.armR = -g.arm * sw + g.arm * .08;
+    p.foreL = g.elbow[0] + (g.elbow[1] - g.elbow[0]) * (1 - sw) / 2; p.foreR = g.elbow[0] + (g.elbow[1] - g.elbow[0]) * (1 + sw) / 2;
+    p.spine = g.spine; p.chest = g.chest; p.head = g.head; p.twist = g.twist * sw;
+    air = Math.pow(Math.abs(Math.sin(ph - .55)), 2);
+    p.bob = ground(p) * (g.lift ? .55 : 1) + g.lift * (air - .4);
+    return p;
+  }
   switch (state) {
-    case 'idle': s = Math.sin(t * 1.7); return set({ chest: .015 * s, armL: .02 * s, armR: .02 * s, foreL: -.12, foreR: -.12 });
-    case 'walk': return set({ thighL: -.46 * s - .03, thighR: .46 * s - .03, calfL: .08 + .95 * up, calfR: .08 + .95 * dn,
-      armL: .38 * s, armR: -.38 * s, foreL: -.22 - .18 * Math.max(0, -s), foreR: -.22 - .18 * Math.max(0, s), spine: .05, chest: .02, bob: .028 * (Math.abs(c) - .6) });
-    case 'run': return set({ thighL: -.85 * s - .22, thighR: .85 * s - .22, calfL: .3 + 1.6 * up, calfR: .3 + 1.6 * dn,
-      armL: .95 * s + .1, armR: -.95 * s + .1, foreL: -1.45, foreR: -1.45, spine: .17, chest: .1, head: -.14, bob: .07 * (Math.abs(s) - .5) });
-    case 'sprint': return set({ thighL: -1.05 * s - .3, thighR: 1.05 * s - .3, calfL: .35 + 1.95 * up, calfR: .35 + 1.95 * dn,
-      armL: 1.25 * s + .1, armR: -1.25 * s + .1, foreL: -1.6, foreR: -1.6, spine: .28, chest: .14, head: -.25, bob: .09 * (Math.abs(s) - .5) });
-    case 'leap': return set({ thighL: -1.35, calfL: .55, thighR: .45, calfR: 1.65, armL: .55, foreL: -.9, armR: -1.35, foreR: -.7, spine: .22, chest: .08, head: -.15 });
-    case 'hop': return set({ thighL: -.85, calfL: 1.35, thighR: -.55, calfR: 1.15, armL: -.9, foreL: -.6, armR: -.9, foreR: -.6, spine: .12 });
-    case 'land': return set({ thighL: -.75, calfL: 1.3, thighR: -.6, calfR: 1.15, armL: -.25, foreL: -.6, armR: -.25, foreR: -.6, spine: .32, chest: .1, head: -.2, bob: -.14 });
-    case 'hang': return set({ armL: -2.95, armR: -2.95, foreL: -.2, foreR: -.2, thighL: -.25, calfL: .5, thighR: -.05, calfR: .25, head: -.2 });
-    case 'pull': return set({ armL: -2.0, armR: -2.0, foreL: -1.55, foreR: -1.55, thighL: -1.5, calfL: 1.9, thighR: .1, calfR: .5, spine: .3, chest: .15 });
-    case 'over': return set({ armL: -.55, armR: -.55, foreL: -.5, foreR: -.5, thighL: -1.55, calfL: 1.75, thighR: .25, calfR: 1.0, spine: .6, chest: .25, head: -.4, bob: -.12 });
+    case 'idle': var b = Math.sin(t * Math.PI * 2 / 3); p = keys([[0, STAND], [1, STAND]], 0); p.chest = .018 * b; p.head = -.01 * b; p.armL += .015 * b; p.armR += .015 * b; break;
+    case 'start': p = keys([[0, STAND], [.6, { thighL: -.3, calfL: .55, thighR: .08, calfR: .1, armL: .1, armR: -.15, foreL: -.2, foreR: -.3, spine: .1 }], [1, { thighL: -.45, calfL: .1, thighR: .25, calfR: .15, armL: .3, armR: -.3, foreL: -.2, foreR: -.35, spine: .08 }]], ph); break;
+    case 'stop': p = keys([[0, { thighL: -.75, calfL: .35, thighR: .35, calfR: .7, armL: .2, armR: -.6, foreL: -1.2, foreR: -1.2, spine: -.1 }], [.55, { thighL: -.55, calfL: .7, thighR: .1, calfR: .65, armL: -.35, armR: -.2, foreL: -.8, foreR: -.8, spine: -.06 }], [1, STAND]], ph); break;
+    case 'launch': p = keys([[0, STAND], [.7, CROUCH], [1, PUSH]], ph); break;
+    case 'hop': p = keys([[0, PUSH], [.4, TUCK], [.75, TUCK], [1, REACH]], ph); break;
+    case 'leap': p = keys([[0, PUSH], [.35, SPLIT], [.7, SPLIT], [1, REACH]], ph); break;
+    case 'fall': p = keys([[0, REACH], [1, REACH]], 0); p.armL = -1.5 + .45 * Math.sin(t * 9); p.armR = -1.5 - .45 * Math.sin(t * 9); p.thighL += .2 * Math.sin(t * 7); p.thighR -= .2 * Math.sin(t * 7); return p;
+    case 'land': p = keys([[0, REACH], [.35, CROUCH], [1, STAND]], ph); break;
+    case 'hard': p = keys([[0, REACH], [.18, SQUAT], [.55, SQUAT], [1, STAND]], ph); break;
+    case 'cjump': return keys([[0, CROUCH], [.45, PUSH], [1, HANG]], ph);
+    case 'cidle': return keys([[0, HANG], [1, HANG]], 0);
+    case 'cpull': return keys([[0, HANG], [.45, PULL1], [1, PULL2]], ph);
+    case 'cstand': return keys([[0, PULL2], [.35, PRESS], [.7, SQUAT], [1, { thighL: -.6, calfL: 1.0, thighR: -.4, calfR: .8, spine: .25 }]], ph);
+    case 'cfinish': p = keys([[0, { thighL: -.6, calfL: 1.0, thighR: -.4, calfR: .8, spine: .25 }], [1, STAND]], ph); break;
+    case 'vault': return keys([[0, CROUCH], [.45, PRESS], [1, SQUAT]], ph);
+  }
+  if (state !== 'hop' && state !== 'leap') {
+    p.footL = -(p.thighL + p.calfL) * .65 + p.footL; p.footR = -(p.thighR + p.calfR) * .65 + p.footR;
+    if (state !== 'launch' || ph < .8) p.bob = ground(p);
   }
   return p;
 }
 /*ANIM-END*/
-var SPINE = { spine: 2, chest: 3, head: 5 }, LAT = new THREE.Vector3(0, 1, 0), qLat = new THREE.Quaternion();
+var SPINE = { spine: 2, chest: 3, head: 5 }, LAT = new THREE.Vector3(0, 1, 0), UP = new THREE.Vector3(1, 0, 0), qLat = new THREE.Quaternion();
 var cur = {}; JOINTS.forEach(function (k) { cur[k] = 0; });
-function turnBone(i, th, lat) {       /* поворот вперёд-назад плюс прижатие руки к телу */
+function turnBone(i, th, lat, twist) {  /* вперёд-назад, прижатие руки и скрутка корпуса */
   qTmp.setFromAxisAngle(AXIS, th);
   if (lat) qTmp.multiply(qLat.setFromAxisAngle(LAT, lat));
+  if (twist) qTmp.multiply(qLat.setFromAxisAngle(UP, twist));
   rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]);
 }
 function arm(side, a, f) { turnBone(BONE['arm' + side], a, rig.lat[side]); swing(BONE['fore' + side], f); }
-function updateChar(dt, state) {
+function updateChar(dt, state, prog) {
   if (!rig) return;
-  var goal = poseFor(state, phase, time), k = Math.min(1, dt * (state === 'idle' ? 9 : 18));
+  var goal = poseFor(state, GAIT[state] ? phase : prog, time), k = Math.min(1, dt * (GAIT[state] ? 24 : state === 'idle' ? 9 : 18));
   JOINTS.forEach(function (j) { cur[j] += (goal[j] - cur[j]) * k; });
   ['thighL', 'calfL', 'thighR', 'calfR'].forEach(function (j) { swing(BONE[j], cur[j]); });
+  swing(26, cur.footL); swing(30, cur.footR);
   arm('L', cur.armL, cur.foreL); arm('R', cur.armR, cur.foreR);
-  for (var j in SPINE) swing(SPINE[j], cur[j]);
+  for (var j in SPINE) turnBone(SPINE[j], cur[j], 0, j === 'spine' ? cur.twist * .4 : j === 'chest' ? cur.twist * .6 : -cur.twist * .7);
   basis.position.y = rig.foot + cur.bob;
 }
 loadModel(gender);
@@ -316,7 +372,9 @@ addEventListener('resize', resize); resize();
 
 /* ---------- прыжок и вскарабкивание ---------- */
 var clock = new THREE.Clock();
-var vy = 0, air = false, airStyle = 'hop', landT = 0, climb = null, speed = 0, time = 0;
+var vy = 0, air = false, airStyle = 'hop', landT = 0, landKind = 'land', climb = null, speed = 0, time = 0;
+var launchT = -1, airT = 0, startT = 1, stopT = 1, moving = false, lean = 0, fallTop = 0;
+holder.rotation.order = 'YXZ';
 function rayDist(x, y, z, dx, dy, dz, max) {      /* ближайшая преграда по лучу */
   var best = max;
   ray.origin.set(x, y, z); ray.direction.set(dx, dy, dz);
@@ -346,25 +404,26 @@ function jump() {
     climb = { l: l, t: 0, x: pos.x, y: pos.y, z: pos.z, low: l.h < 1.35 };
     air = false; vy = 0; return;
   }
-  if (!air) { air = true; vy = 5.3; airStyle = speed > 3 ? 'leap' : 'hop'; }
+  if (!air && launchT < 0 && !(landT > 0 && landKind === 'hard')) { launchT = 0; airStyle = speed > 3 ? 'leap' : 'hop'; }
 }
 function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
-function stepClimb(dt) {             /* повис → подтянулся → перелез; возвращает позу */
-  var c = climb, l = c.l, t = c.t += dt, k;
+function stepClimb(dt) {             /* прыжок на край → вис → подтягивание → встать; возвращает позу и её долю */
+  var c = climb, l = c.l, t = c.t += dt;
   function mix(a, b, k) { return a + (b - a) * ease(k); }
-  if (c.low) {                       /* низкая преграда: перемахнуть с опорой на руку */
-    k = t / .55;
+  if (c.low) {                       /* низкая преграда: перемахнуть с опорой на руки */
+    var k = t / .6;
     pos.x = mix(c.x, l.tx, (k - .2) / .8); pos.z = mix(c.z, l.tz, (k - .2) / .8); pos.y = mix(c.y, l.top, k / .7);
-    if (k >= 1) climb = null;
-    return k < .65 ? 'over' : 'land';
+    if (k >= 1) { climb = null; landT = DUR.cfinish; landKind = 'cfinish'; }
+    return ['vault', Math.min(1, k)];
   }
-  var hangY = Math.max(c.y, l.top - 2.18), midY = l.top - .95;
-  if (t < .5) { pos.x = mix(c.x, l.wx, t / .22); pos.z = mix(c.z, l.wz, t / .22); pos.y = mix(c.y, hangY, t / .3); return 'hang'; }
-  if (t < .95) { pos.y = mix(hangY, midY, (t - .5) / .45); return 'pull'; }
-  k = (t - .95) / .45;
-  pos.y = mix(midY, l.top, k); pos.x = mix(l.wx, l.tx, (k - .15) / .85); pos.z = mix(l.wz, l.tz, (k - .15) / .85);
-  if (k >= 1) { climb = null; landT = .1; }
-  return 'over';
+  var hangY = Math.max(c.y, l.top - 2.18), midY = l.top - 1.15, u;
+  if (t < DUR.cjump) { u = t / DUR.cjump; pos.x = mix(c.x, l.wx, u / .6); pos.z = mix(c.z, l.wz, u / .6); pos.y = mix(c.y, hangY, (u - .25) / .75); return ['cjump', u]; }
+  t -= DUR.cjump; if (t < DUR.cidle) { pos.x = l.wx; pos.z = l.wz; pos.y = hangY; return ['cidle', 0]; }
+  t -= DUR.cidle; if (t < DUR.cpull) { u = t / DUR.cpull; pos.y = mix(hangY, midY, u); return ['cpull', u]; }
+  t -= DUR.cpull; u = Math.min(1, t / DUR.cstand);
+  pos.y = mix(midY, l.top, u / .65); pos.x = mix(l.wx, l.tx, (u - .3) / .7); pos.z = mix(l.wz, l.tz, (u - .3) / .7);
+  if (u >= 1) { climb = null; landT = DUR.cfinish; landKind = 'cfinish'; }
+  return ['cstand', u];
 }
 addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
 
@@ -420,12 +479,16 @@ function tick() {
   var dt = Math.min(clock.getDelta(), .05); time += dt; camIdle += dt;
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
-  var m = Math.min(1, Math.hypot(ix, iy)), state = 'idle', sprint = running || keys.shift;
+  var m = Math.min(1, Math.hypot(ix, iy)), state = 'idle', prog = 0, sprint = running || keys.shift, faceWas = face;
   /* чуть наклонил джойстик — шаг, до конца — бег, с кнопкой — спринт */
-  var want = m < .08 || climb ? 0 : sprint ? 7.2 : m < .72 ? 1.0 + m * 1.3 : 4.8;
+  var want = m < .08 || climb ? 0 : sprint ? 6.8 : m < .72 ? 1.0 + m * .9 : 4.4;
+  if (landT > 0 && landKind === 'hard') want = 0;
   speed += (want - speed) * Math.min(1, dt * (want > speed ? 7 : 12));
   var px = pos.x, pz = pos.z;
-  if (climb) { state = stepClimb(dt); speed = 0; }
+  if (m > .08 && !moving && !climb && !air && speed < .6) { startT = 0; }
+  if (m <= .08 && moving && speed > 3 && !air && !climb) { stopT = 0; }
+  moving = m > .08;
+  if (climb) { var st = stepClimb(dt); state = st[0]; prog = st[1]; speed = 0; launchT = -1; }
   else {
     if (m > .08) {
       var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
@@ -435,22 +498,40 @@ function tick() {
     if (speed > .05) {
       var p = collide(pos.x - Math.sin(face) * speed * dt, pos.z - Math.cos(face) * speed * dt, pos.y); pos.x = p.x; pos.z = p.z;
     }
+    if (launchT >= 0) {                                 /* толчок перед прыжком */
+      launchT += dt;
+      if (launchT >= DUR.launch) { launchT = -1; air = true; airT = 0; vy = 5.3; fallTop = pos.y; }
+    }
     if (mapReady) {
-      var ground = floorAt(pos.x, pos.z, pos.y);
-      if (!air && pos.y - ground > .8) { air = true; vy = 0; airStyle = 'hop'; }   /* сошёл с высоты */
-      if (air) { vy -= 15 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; landT = speed > 3 ? .08 : .18; } }
-      else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
+      var gy = floorAt(pos.x, pos.z, pos.y);
+      if (!air && pos.y - gy > .8) { air = true; vy = 0; airT = 9; airStyle = 'fall'; fallTop = pos.y; }   /* сошёл с высоты */
+      if (air) {
+        vy -= 15 * dt; pos.y += vy * dt; airT += dt; fallTop = Math.max(fallTop, pos.y);
+        if (vy <= 0 && pos.y <= gy) { pos.y = gy; air = false; vy = 0; landKind = fallTop - gy > 2.2 ? 'hard' : 'land'; landT = landKind === 'hard' ? DUR.hard : speed > 3 ? .1 : DUR.land; }
+      } else pos.y += (gy - pos.y) * Math.min(1, dt * 14);
     }
     var moved = Math.hypot(pos.x - px, pos.z - pz) / Math.max(dt, .001);
-    if (air) state = airStyle;
-    else if (landT > 0) { landT -= dt; state = 'land'; }
-    else if (moved > .25) state = speed > 6 ? 'sprint' : speed > 2.8 ? 'run' : 'walk';
+    if (air) {
+      if (airStyle === 'fall' || airT > .75) { state = 'fall'; } else { state = airStyle; prog = airT / .7; }
+    }
+    else if (launchT >= 0) { state = 'launch'; prog = launchT / DUR.launch; }
+    else if (landT > 0) {
+      var full = landKind === 'hard' ? DUR.hard : landKind === 'cfinish' ? DUR.cfinish : DUR.land;
+      landT -= dt; state = landKind; prog = 1 - Math.max(0, landT) / full;
+    }
+    else if (stopT < 1 && m <= .08) { stopT += dt / DUR.stop; state = 'stop'; prog = stopT; }
+    else if (startT < 1 && m > .08 && speed < 2.4) { startT += dt / DUR.start; state = 'start'; prog = startT; }
+    else if (moved > .25) state = speed > 5.6 ? 'sprint' : speed > 2.6 ? 'run' : 'walk';
     /* фаза шага идёт от пройденного пути, чтобы ноги не скользили */
-    phase += moved * dt * Math.PI / (state === 'walk' ? .72 : state === 'run' ? 1.35 : 1.75);
+    phase += moved * dt * Math.PI / (state === 'run' ? 1.5 : state === 'sprint' ? 1.85 : .82);
   }
   holder.position.set(pos.x, pos.y, pos.z);
   holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 11);
-  updateChar(dt, state);
+  /* на бегу корпус наклоняется в поворот */
+  var spin = Math.atan2(Math.sin(face - faceWas), Math.cos(face - faceWas)) / Math.max(dt, .001);
+  var bank = !air && !climb && speed > 2.6 ? Math.max(-.16, Math.min(.16, spin * speed * .012)) : 0;
+  lean += (bank - lean) * Math.min(1, dt * 7); holder.rotation.z = lean;
+  updateChar(dt, state, prog);
   if (punchT < 1) {
     punchT = Math.min(1, punchT + dt / .38);
     if (rig) {
