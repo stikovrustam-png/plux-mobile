@@ -31,7 +31,11 @@ canvas { display: block; width: 100%; height: 100%; }
 #jump { position: fixed; right: calc(34px + env(safe-area-inset-right, 0px)); bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 86px; height: 86px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: #fff; touch-action: none;
   background: rgba(70,190,255,.38); border: 2px solid rgba(160,230,255,.85); }
 #jump.on, #jump:active { background: rgba(70,190,255,.7); transform: scale(.95); }
-#jump svg { width: 52px; height: 52px; }
+#jump svg { width: 60px; height: 60px; }
+#punch { position: fixed; right: calc(40px + env(safe-area-inset-right, 0px)); bottom: calc(136px + env(safe-area-inset-bottom, 0px)); width: 74px; height: 74px; padding: 0; display: grid; place-items: center; border-radius: 50%; color: #fff; touch-action: none;
+  background: rgba(70,190,255,.38); border: 2px solid rgba(160,230,255,.85); }
+#punch.on { background: rgba(70,190,255,.7); transform: scale(.95); }
+#punch svg { width: 50px; height: 50px; }
 #joy { background: rgba(5,22,58,.4); border: 2px solid #3fc8ff; box-shadow: 0 0 12px rgba(63,200,255,.45); }
 #knob { left: 41px; top: 41px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
 #menu { background: rgba(5,22,58,.82); color: #fff; border: 2px solid #3fc8ff; }
@@ -42,7 +46,8 @@ canvas { display: block; width: 100%; height: 100%; }
 <canvas id="c"></canvas>
 <a class="btn" id="menu" href="index.html">← Меню</a>
 <canvas id="mini" width="320" height="320" aria-label="Мини-карта и здоровье"></canvas>
-<button class="btn" id="jump" aria-label="Прыжок, удерживать для бега"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="4" r="2.2" fill="currentColor" stroke="none"/><path d="M13 8.5 10.5 14l4 3v5M13 8.5l-4 1-2 3M13 8.5l2.5 3.5 4 .5M10.5 14 8 18H3.5"/></svg></button>
+<button class="btn" id="punch" aria-label="Удар"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="15" width="9" height="20" rx="2" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="17" y="11" width="17" height="27" rx="7" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="29" y="11" width="14" height="7.5" rx="3.7" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="29" y="18" width="15" height="7.5" rx="3.7" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="29" y="25" width="14" height="7.5" rx="3.7" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="29" y="32" width="12" height="6.5" rx="3.2" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><rect x="19" y="24" width="17" height="8" rx="4" fill="currentColor" stroke="#0a5fb4" stroke-width="1.2"/><path d="M5 19 L1 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 25 L1 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 31 L1 31" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="btn" id="jump" aria-label="Бег: удерживать, коснуться — прыжок"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="9" r="4.6" fill="currentColor"/><path d="M27 17 L21 28" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 17 L18 16 L14 22" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 19 L31 25 L38 24" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 28 L29 32 L27 42" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 28 L17 36 L8 37" fill="none" stroke="currentColor" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15 L10 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 22 L8 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div id="joy"><div id="knob"></div></div>
 <div id="err"><div>Не найден файл three.min.js<code>curl -L -o three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js</code></div></div>
 <script src="three.min.js"></script>
@@ -279,6 +284,16 @@ runBtn.addEventListener('pointerdown', function (e) {
 runBtn.addEventListener('pointerup', function () { if (pressedAt && Date.now() - pressedAt < 200) jump(); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { runBtn.addEventListener(n, function () { clearTimeout(holdTimer); pressedAt = 0; setRun(false); }); });
 
+/* ---------- удар правой рукой ---------- */
+var punchT = 1, punchBtn = document.getElementById('punch');
+function punch() {
+  if (punchT < 1) return;
+  punchT = 0; punchBtn.classList.add('on');
+  setTimeout(function () { punchBtn.classList.remove('on'); }, 150);
+}
+punchBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); punch(); });
+addEventListener('keydown', function (e) { if (e.code === 'KeyF') punch(); });
+
 /* ---------- мини-карта и HP ---------- */
 var hp = 100;                                   /* здоровье 0..100 */
 var mini = document.getElementById('mini').getContext('2d'), mapImg = new Image();
@@ -326,6 +341,14 @@ function tick() {
   holder.position.set(pos.x, pos.y, pos.z);
   holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
   updateChar(dt, targetAmp);
+  if (punchT < 1) {
+    punchT = Math.min(1, punchT + dt / .38);
+    if (rig) {
+      var reach = Math.sin(Math.PI * punchT), blend = Math.min(1, punchT * 5, (1 - punchT) * 5);
+      swing(BONE.armR, (.35 - 1.85 * reach) * blend);       /* замах назад и выпад вперёд */
+      swing(BONE.foreR, -1.7 * (1 - reach) * blend);        /* локоть согнут, в ударе прямой */
+    }
+  }
   if (air && rig) { swing(BONE.thighL, -.6); swing(BONE.thighR, -.25); swing(BONE.calfL, .9); swing(BONE.calfR, .6); }
   eye.set(pos.x, pos.y + 1.55, pos.z);
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
