@@ -92,6 +92,11 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public void exitGame() {
+            MainActivity.this.runOnUiThread(() -> finishAndRemoveTask());
+        }
+
+        @JavascriptInterface
         public boolean isReady() {
             return prefs.getBoolean("cache_done", false);
         }
