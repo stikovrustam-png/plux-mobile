@@ -103,6 +103,11 @@ canvas { display: block; width: 100%; height: 100%; }
 #chatIcon.on { background: #3f97d8; box-shadow: 0 0 10px #5fc8ff; }
 #chatForm { left: 217px; width: min(463px, calc(100vw - 227px)); }
 html, body { position: fixed; inset: 0; overflow: hidden; }
+#chatIcon { transition: top .35s ease, background-color .35s, box-shadow .35s; }
+#chatIcon.on, body.typing #chatIcon { top: calc(6px + env(safe-area-inset-top, 0px)); }
+body.typing #chatForm { top: calc(6px + env(safe-area-inset-top, 0px)); }     /* ввод сверху: клавиатуре незачем двигать экран */
+body.typing #chat { top: calc(46px + env(safe-area-inset-top, 0px)); height: 90px; }
+body.typing #chatLog { max-height: 88px; }
 </style>
 </head>
 <body>
@@ -456,8 +461,8 @@ function drawBot() {
 
 /* ---------- чат (сообщения пока только на этом телефоне) ---------- */
 var chatBox = document.getElementById('chat'), chatForm = document.getElementById('chatForm'), chatInput = document.getElementById('chatInput');
-function openChat() { resetJoy(); chatForm.hidden = false; chatInput.focus(); }
-function closeChat() { chatForm.hidden = true; chatInput.blur(); }
+function openChat() { resetJoy(); chatForm.hidden = false; document.body.classList.add('typing'); chatInput.focus(); }
+function closeChat() { chatForm.hidden = true; document.body.classList.remove('typing'); chatInput.blur(); }
 addEventListener('pointerdown', function (e) {          /* нажатие мимо поля ввода закрывает чат */
   if (document.getElementById('chatIcon').contains(e.target)) { e.stopPropagation(); return; }
   if (!chatForm.hidden) { if (!chatForm.contains(e.target)) { e.preventDefault(); closeChat(); } e.stopPropagation(); }
