@@ -105,18 +105,17 @@ canvas { display: block; width: 100%; height: 100%; }
 html, body { position: fixed; inset: 0; overflow: hidden; }
 #chatIcon { transition: top .35s ease, background-color .35s, box-shadow .35s; }
 #chatIcon.on, body.typing #chatIcon { top: calc(6px + env(safe-area-inset-top, 0px)); }
-body.typing #chatForm { top: calc(6px + env(safe-area-inset-top, 0px)); }     /* ввод сверху: клавиатуре незачем двигать экран */
-body.typing #chat { top: calc(46px + env(safe-area-inset-top, 0px)); height: 90px; }
-body.typing #chatLog { max-height: 88px; }
 #voice { position: fixed; z-index: 4; left: 0; top: 0; padding: 3px 7px; border-radius: 9px; background: #3f97d8; box-shadow: 0 0 8px #5fc8ff; pointer-events: none; }
 #voice[hidden] { display: none; }
 #voice svg { display: block; width: 34px; height: 22px; }
-/* чат внизу */
-#chat { left: 230px; top: auto; bottom: 8px; width: min(430px, calc(100vw - 340px)); height: 64px; }
-#chatLog { max-height: 63px; }
-#chatIcon { left: 190px; top: calc(100% - 42px); transition: top .35s ease, left .35s ease, background-color .35s, box-shadow .35s; }
-#chatIcon.on { left: 177px; top: calc(6px + env(safe-area-inset-top, 0px)); }
-body.typing #chatIcon { left: 177px; top: calc(6px + env(safe-area-inset-top, 0px)); }
+#chat { height: 70px; }
+#chatLog { max-height: 69px; }
+#chatForm { top: calc(82px + env(safe-area-inset-top, 0px)); height: 30px; }
+#chatForm button, #chatInput { height: 30px; }
+#chatIcon { top: calc(82px + env(safe-area-inset-top, 0px)); height: 30px; width: 34px; padding: 5px 7px; }
+#chatIcon.on { top: calc(6px + env(safe-area-inset-top, 0px)); }
+#voice { padding: 2px 5px; border-radius: 7px; }
+#voice svg { width: 24px; height: 16px; }
 </style>
 </head>
 <body>
@@ -483,11 +482,12 @@ chatInput.addEventListener('keydown', function (e) { e.stopPropagation(); });
 chatForm.addEventListener('submit', function (e) {
   e.preventDefault();
   var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
+  if (text) botTalkUntil = Date.now() + 4000;
   if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
 });
 
-var chatLog = document.getElementById('chatLog'), ooc = false;
+var chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
 function addLine(text, system) {
   var line = document.createElement('div'), t = document.createElement('time'), body = document.createElement('span');
   t.textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -532,7 +532,7 @@ var micBtn = document.getElementById('mic');
 micBtn.setAttribute('aria-pressed', 'false');
 var micStream = null, audioCtx = null, analyser = null, micBusy = false, micData = new Uint8Array(256);
 var voice = document.getElementById('voice'), voicePos = new THREE.Vector3();
-function micShow(on) { micBtn.classList.toggle('on', on); micBtn.setAttribute('aria-pressed', on); voice.hidden = !on; }
+function micShow(on) { micBtn.classList.toggle('on', on); micBtn.setAttribute('aria-pressed', on); }
 function micStop() {
   if (micStream) micStream.getTracks().forEach(function (t) { t.stop(); });
   if (audioCtx) audioCtx.close();
@@ -552,14 +552,13 @@ micBtn.addEventListener('click', function () {
   }).catch(function () { micBusy = false; addLine('Нет доступа к микрофону', true); });
 });
 document.addEventListener('visibilitychange', function () { if (document.hidden) micStop(); });
-function drawVoice() {                                /* значок над игроком, полоски по громкости */
-  if (typeof analyser === 'undefined' || !analyser) return;
-  analyser.getByteTimeDomainData(micData);
-  var sum = 0; for (var i = 0; i < micData.length; i++) sum += Math.pow((micData[i] - 128) / 128, 2);
-  var level = Math.sqrt(sum / micData.length);
-  [].forEach.call(voice.querySelectorAll('.w'), function (w, n) { w.style.opacity = level > .02 + n * .04 ? 1 : .3; });
+function drawVoice() {             /* значок виден только над тем, кто говорит, и только другим */
+  if (typeof botTalkUntil === 'undefined') return;
+  voice.hidden = !(botPlaced && Date.now() < botTalkUntil);
+  if (voice.hidden) return;
   camera.updateMatrixWorld();
-  voicePos.set(pos.x, pos.y + 2.15, pos.z).project(camera);
+  voicePos.set(bot.position.x, bot.position.y + 2.5, bot.position.z).project(camera);
+  voice.hidden = voicePos.z > 1 || Math.abs(voicePos.x) > 1 || Math.abs(voicePos.y) > 1;
   voice.style.transform = 'translate(' + (voicePos.x + 1) / 2 * innerWidth + 'px,' + (1 - voicePos.y) / 2 * innerHeight + 'px) translate(-50%,-100%)';
 }
 </script>
