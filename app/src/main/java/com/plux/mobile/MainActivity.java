@@ -86,6 +86,12 @@ public class MainActivity extends Activity {
         });
 
         setContentView(web);
+        web.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest request) {
+                runOnUiThread(() -> askMic(request));
+            }
+        });
         web.loadUrl(ASSETS + "index.html");
     }
 
@@ -118,9 +124,34 @@ public class MainActivity extends Activity {
         startThread();
     }
 
+    private static final int REQ_MIC = 77;
+    private android.webkit.PermissionRequest micRequest;
+
+    /* микрофон даём только своим страницам и только на звук */
+    private void askMic(android.webkit.PermissionRequest request) {
+        if (!"appassets.androidplatform.net".equals(request.getOrigin().getHost())
+                || !java.util.Arrays.asList(request.getResources()).contains(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+            request.deny();
+        } else if (Build.VERSION.SDK_INT < 23
+                || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            micRequest = request;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == REQ_MIC) {
+            if (micRequest != null) {
+                if (results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) askMic(micRequest);
+                else micRequest.deny();
+                micRequest = null;
+            }
+            return;
+        }
         if (code == REQ_STORAGE) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startThread();
             else js("onError(" + JSONObject.quote("Нужно разрешение на доступ к памяти") + ")");
