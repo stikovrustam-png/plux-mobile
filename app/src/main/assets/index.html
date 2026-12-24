@@ -262,25 +262,10 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hid
   <section class="card" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <h2 id="login-title">Вход в Plux Mobile</h2>
 
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tab-google" aria-selected="true">Регистрация</button>
-      <button class="tab" role="tab" id="tab-nick" aria-selected="false">Вход</button>
-    </div>
-
     <div id="form-google">
-      <label class="field"><span>Название (ник в игре)</span><input id="g-nick" autocomplete="username" maxlength="20"></label>
-      <label class="field"><span>Почта Google</span><input id="g-mail" type="email" autocomplete="email"></label>
-      <label class="field"><span>Пароль</span><input id="g-pass" type="password" autocomplete="new-password"></label>
-      <p class="note">Этот ник и пароль потом нужны для входа.</p>
+      <button id="g-go" type="button" aria-label="Войти через Google" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:112px;height:112px;margin:12px auto;border-radius:24px;border:2px solid #bfe0f0;background:#fff;color:#0d3b5c;font:600 14px Unbounded,system-ui,sans-serif"><b style="font:800 46px/1 system-ui,sans-serif;color:#2f7fe0">G</b>Google</button>
+      <p class="note" style="text-align:center">Выберите почту, и персонажи сохранятся за ней.</p>
       <p class="err" id="g-err" role="alert"></p>
-      <button class="btn main" id="g-go">Зарегистрироваться через Google</button>
-    </div>
-
-    <div id="form-nick" hidden>
-      <label class="field"><span>Ник</span><input id="n-nick" autocomplete="username" maxlength="20"></label>
-      <label class="field"><span>Пароль</span><input id="n-pass" type="password" autocomplete="current-password"></label>
-      <p class="err" id="n-err" role="alert"></p>
-      <button class="btn main" id="n-go">Войти</button>
     </div>
 
     <div id="guest-wrap">
@@ -412,33 +397,19 @@ function mark() { try { localStorage.setItem(FLAG, '1'); } catch (e) {} }
 function closeLogin(msg, acct) { mark(); setAccount(acct); login.hidden = true; say(msg); }
 if (!seen()) login.hidden = false;
 
-var tabG = document.getElementById('tab-google'), tabN = document.getElementById('tab-nick');
-var fG = document.getElementById('form-google'), fN = document.getElementById('form-nick');
-function pick(google) {
-  tabG.setAttribute('aria-selected', google); tabN.setAttribute('aria-selected', !google);
-  fG.hidden = !google; fN.hidden = google;
-}
-tabG.addEventListener('click', function () { pick(true); });
-tabN.addEventListener('click', function () { pick(false); });
-
+var fG = document.getElementById('form-google');
 document.getElementById('g-go').addEventListener('click', function () {
-  var nick = document.getElementById('g-nick').value.trim(), mail = document.getElementById('g-mail').value.trim(), pass = document.getElementById('g-pass').value;
-  var err = document.getElementById('g-err');
-  if (nick.length < 3) { err.textContent = 'Введите название: минимум 3 символа.'; return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { err.textContent = 'Введите почту, например name@gmail.com.'; return; }
-  if (pass.length < 6) { err.textContent = 'Пароль должен быть не короче 6 символов.'; return; }
-  err.textContent = ''; closeLogin('Регистрацию через Google подключим к серверу позже', nick);
+  var err = document.getElementById('g-err'); err.textContent = '';
+  if (window.PluxNative && PluxNative.pickGoogle) PluxNative.pickGoogle();
+  else err.textContent = 'Выбор почты работает только в приложении.';
 });
-document.getElementById('n-go').addEventListener('click', function () {
-  var nick = document.getElementById('n-nick').value.trim(), pass = document.getElementById('n-pass').value;
-  var err = document.getElementById('n-err');
-  if (!nick || !pass) { err.textContent = 'Введите ник и пароль.'; return; }
-  err.textContent = ''; closeLogin('Вход подключим к серверу позже', nick);
-});
-var guestForm = document.getElementById('form-guest'), guestWrap = document.getElementById('guest-wrap'), tabsBox = document.querySelector('.tabs');
+window.onGoogleAccount = function (mail) {
+  if (mail) closeLogin('Вы вошли: ' + mail, mail);
+  else document.getElementById('g-err').textContent = 'Почта не выбрана.';
+};
+var guestForm = document.getElementById('form-guest'), guestWrap = document.getElementById('guest-wrap');
 function guestMode(on) {
-  guestForm.hidden = !on; guestWrap.hidden = on; tabsBox.hidden = on;
-  if (on) { fG.hidden = true; fN.hidden = true; } else pick(true);
+  guestForm.hidden = !on; guestWrap.hidden = on; fG.hidden = on;
 }
 document.getElementById('guest').addEventListener('click', function () { guestMode(true); });
 document.getElementById('gu-back').addEventListener('click', function () { guestMode(false); });

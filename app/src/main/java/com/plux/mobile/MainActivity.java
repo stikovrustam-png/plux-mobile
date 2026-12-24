@@ -97,7 +97,31 @@ public class MainActivity extends Activity {
 
     /* ---------- загрузка файлов игры в Download/Plux_Cache ---------- */
 
+    private static final int REQ_GOOGLE = 88;
+
+    /* системное окно выбора почты Google */
+    @Override
+    protected void onActivityResult(int code, int result, android.content.Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_GOOGLE) return;
+        String mail = result == RESULT_OK && data != null
+                ? data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) : null;
+        js("window.onGoogleAccount && onGoogleAccount(" + org.json.JSONObject.quote(mail == null ? "" : mail) + ")");
+    }
+
     private class Bridge {
+        @JavascriptInterface
+        public void pickGoogle() {
+            MainActivity.this.runOnUiThread(() -> {
+                try {
+                    startActivityForResult(android.accounts.AccountManager.newChooseAccountIntent(
+                            null, null, new String[]{"com.google"}, null, null, null, null), REQ_GOOGLE);
+                } catch (Exception e) {
+                    js("window.onGoogleAccount && onGoogleAccount('')");
+                }
+            });
+        }
+
         @JavascriptInterface
         public void exitGame() {
             MainActivity.this.runOnUiThread(() -> finishAndRemoveTask());
