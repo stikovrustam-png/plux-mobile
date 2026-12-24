@@ -39,6 +39,14 @@ canvas { display: block; width: 100%; height: 100%; }
 #joy { background: rgba(5,22,58,.4); border: 2px solid #3fc8ff; box-shadow: 0 0 12px rgba(63,200,255,.45); }
 #knob { left: 41px; top: 41px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
 #menu { background: rgba(5,22,58,.82); color: #fff; border: 2px solid #3fc8ff; }
+/* управление как на образце */
+#joy { width: min(44vh, 190px); height: min(44vh, 190px); left: calc(46px + env(safe-area-inset-left, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(140,205,255,.13); border: 1px solid rgba(190,230,255,.28); box-shadow: none; box-sizing: border-box; opacity: .7; }
+#joy.on { opacity: 1; }
+#knob { left: 50%; top: 50%; width: 30%; height: 30%; margin: -15% 0 0 -15%; background: radial-gradient(circle, rgba(225,248,255,.95) 1.3px, transparent 1.8px) 0 0 / 8px 8px, rgba(90,195,255,.45); border: 2px solid rgba(215,245,255,.85); box-sizing: border-box; }
+#jump { width: 82px; height: 82px; right: calc(38px + env(safe-area-inset-right, 0px)); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); background: rgba(70,190,255,.3); border-color: rgba(190,235,255,.6); }
+#jump svg { width: 54px; height: 54px; }
+#punch { width: 60px; height: 60px; right: calc(49px + env(safe-area-inset-right, 0px)); bottom: calc(128px + env(safe-area-inset-bottom, 0px)); background: rgba(70,190,255,.25); border-color: rgba(190,235,255,.5); }
+#punch svg { width: 38px; height: 38px; }
 </style>
 </head>
 <body>
@@ -211,18 +219,55 @@ function buildChar(meta, buf, dir) {
   var mesh = new THREE.SkinnedMesh(geo, mats); mesh.frustumCulled = false;
   mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
   if (chrMesh) basis.remove(chrMesh);
-  chrMesh = mesh; rig = { bones: bones, bq0: bq0, pw: pw, pwi: pwi }; basis.add(mesh); basis.position.y = meta.foot;
+  chrMesh = mesh; rig = { bones: bones, bq0: bq0, pw: pw, pwi: pwi, foot: meta.foot, lat: {} };
+  ['L', 'R'].forEach(function (side) {
+    var a = new THREE.Vector3().setFromMatrixPosition(mw[BONE['arm' + side]]), b = new THREE.Vector3().setFromMatrixPosition(mw[BONE['fore' + side]]).sub(a);
+    var spread = Math.atan2(Math.abs(b.z), -b.x), extra = Math.max(0, spread - .2);   /* x модели = вверх, z = вбок */
+    rig.lat[side] = (b.z > 0 ? -1 : 1) * extra;
+  }); basis.add(mesh); basis.position.y = meta.foot;
 }
 function swing(i, th) { qTmp.setFromAxisAngle(AXIS, th); rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]); }
-function updateChar(dt, target) {
-  amp += (target - amp) * Math.min(1, dt * 10);
+/*ANIM-START*/
+/* ---------- анимации: углы суставов (минус = вперёд; колено +, локоть -) ---------- */
+var JOINTS = ['thighL', 'calfL', 'thighR', 'calfR', 'armL', 'foreL', 'armR', 'foreR', 'spine', 'chest', 'head', 'bob'];
+function poseFor(state, ph, t) {
+  var s = Math.sin(ph), c = Math.cos(ph), up = Math.max(0, c), dn = Math.max(0, -c), p = {};
+  JOINTS.forEach(function (k) { p[k] = 0; });
+  function set(o) { for (var k in o) p[k] = o[k]; return p; }
+  switch (state) {
+    case 'idle': s = Math.sin(t * 1.7); return set({ chest: .015 * s, armL: .02 * s, armR: .02 * s, foreL: -.12, foreR: -.12 });
+    case 'walk': return set({ thighL: -.46 * s - .03, thighR: .46 * s - .03, calfL: .08 + .95 * up, calfR: .08 + .95 * dn,
+      armL: .38 * s, armR: -.38 * s, foreL: -.22 - .18 * Math.max(0, -s), foreR: -.22 - .18 * Math.max(0, s), spine: .05, chest: .02, bob: .028 * (Math.abs(c) - .6) });
+    case 'run': return set({ thighL: -.85 * s - .22, thighR: .85 * s - .22, calfL: .3 + 1.6 * up, calfR: .3 + 1.6 * dn,
+      armL: .95 * s + .1, armR: -.95 * s + .1, foreL: -1.45, foreR: -1.45, spine: .17, chest: .1, head: -.14, bob: .07 * (Math.abs(s) - .5) });
+    case 'sprint': return set({ thighL: -1.05 * s - .3, thighR: 1.05 * s - .3, calfL: .35 + 1.95 * up, calfR: .35 + 1.95 * dn,
+      armL: 1.25 * s + .1, armR: -1.25 * s + .1, foreL: -1.6, foreR: -1.6, spine: .28, chest: .14, head: -.25, bob: .09 * (Math.abs(s) - .5) });
+    case 'leap': return set({ thighL: -1.35, calfL: .55, thighR: .45, calfR: 1.65, armL: .55, foreL: -.9, armR: -1.35, foreR: -.7, spine: .22, chest: .08, head: -.15 });
+    case 'hop': return set({ thighL: -.85, calfL: 1.35, thighR: -.55, calfR: 1.15, armL: -.9, foreL: -.6, armR: -.9, foreR: -.6, spine: .12 });
+    case 'land': return set({ thighL: -.75, calfL: 1.3, thighR: -.6, calfR: 1.15, armL: -.25, foreL: -.6, armR: -.25, foreR: -.6, spine: .32, chest: .1, head: -.2, bob: -.14 });
+    case 'hang': return set({ armL: -2.95, armR: -2.95, foreL: -.2, foreR: -.2, thighL: -.25, calfL: .5, thighR: -.05, calfR: .25, head: -.2 });
+    case 'pull': return set({ armL: -2.0, armR: -2.0, foreL: -1.55, foreR: -1.55, thighL: -1.5, calfL: 1.9, thighR: .1, calfR: .5, spine: .3, chest: .15 });
+    case 'over': return set({ armL: -.55, armR: -.55, foreL: -.5, foreR: -.5, thighL: -1.55, calfL: 1.75, thighR: .25, calfR: 1.0, spine: .6, chest: .25, head: -.4, bob: -.12 });
+  }
+  return p;
+}
+/*ANIM-END*/
+var SPINE = { spine: 2, chest: 3, head: 5 }, LAT = new THREE.Vector3(0, 1, 0), qLat = new THREE.Quaternion();
+var cur = {}; JOINTS.forEach(function (k) { cur[k] = 0; });
+function turnBone(i, th, lat) {       /* поворот вперёд-назад плюс прижатие руки к телу */
+  qTmp.setFromAxisAngle(AXIS, th);
+  if (lat) qTmp.multiply(qLat.setFromAxisAngle(LAT, lat));
+  rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]);
+}
+function arm(side, a, f) { turnBone(BONE['arm' + side], a, rig.lat[side]); swing(BONE['fore' + side], f); }
+function updateChar(dt, state) {
   if (!rig) return;
-  phase += dt * (7 + 5 * amp);
-  var A = .55 * amp, s = Math.sin(phase), c = Math.cos(phase);
-  swing(BONE.thighL, -A * s); swing(BONE.thighR, A * s);
-  swing(BONE.calfL, .9 * amp * Math.max(0, c)); swing(BONE.calfR, .9 * amp * Math.max(0, -c));
-  swing(BONE.armL, .7 * A * s); swing(BONE.armR, -.7 * A * s);
-  swing(BONE.foreL, -.25 * amp); swing(BONE.foreR, -.25 * amp);
+  var goal = poseFor(state, phase, time), k = Math.min(1, dt * (state === 'idle' ? 9 : 18));
+  JOINTS.forEach(function (j) { cur[j] += (goal[j] - cur[j]) * k; });
+  ['thighL', 'calfL', 'thighR', 'calfR'].forEach(function (j) { swing(BONE[j], cur[j]); });
+  arm('L', cur.armL, cur.foreL); arm('R', cur.armR, cur.foreR);
+  for (var j in SPINE) swing(SPINE[j], cur[j]);
+  basis.position.y = rig.foot + cur.bob;
 }
 loadModel(gender);
 
@@ -230,31 +275,34 @@ var SP = { x: -11.5, z: -29, yaw: Math.PI, face: Math.PI };   /* перед вх
 var pos = { x: SP.x, y: 0, z: SP.z };
 face = SP.face; holder.rotation.y = SP.face;
 
-/* ---------- управление: джойстик, вращение 360°, щипок = приближение ---------- */
-var yaw = SP.yaw, pitch = .28, dist = 5.5, jx = 0, jy = 0, joyId = null, cams = {}, keys = {};
+/* ---------- управление: плавающий джойстик слева, камера пальцем, щипок ---------- */
+var yaw = SP.yaw, pitch = .2, dist = 3.7, jx = 0, jy = 0, joyId = null, cams = {}, keys = {}, camIdle = 9;
 var joy = document.getElementById('joy'), knob = document.getElementById('knob');
-function clampDist() { dist = Math.max(1.4, Math.min(16, dist)); }
+function clampDist() { dist = Math.max(1.8, Math.min(12, dist)); }
+var joyC = { x: 0, y: 0 };
 function moveJoy(e) {
-  var r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
-  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .7 + 'px,' + dy / len * k * R * .7 + 'px)';
+  var R = joy.offsetWidth / 2, dx = e.clientX - joyC.x, dy = e.clientY - joyC.y, len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / (R * .85));
+  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .62 + 'px,' + dy / len * k * R * .62 + 'px)';
 }
-function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; }
+function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; joy.style.left = joy.style.top = joy.style.bottom = ''; joy.classList.remove('on'); }
 addEventListener('pointerdown', function (e) {
   if (e.target.closest && e.target.closest('.btn')) return;
-  var r = joy.getBoundingClientRect(), R = r.width / 2;
-  if (joyId === null && Math.hypot(e.clientX - (r.left + R), e.clientY - (r.top + R)) < R * 1.5) { joyId = e.pointerId; moveJoy(e); }
-  else cams[e.pointerId] = { x: e.clientX, y: e.clientY };
+  if (joyId === null && e.clientX < innerWidth * .45 && e.clientY > innerHeight * .34) {
+    var R = joy.offsetWidth / 2;
+    joyId = e.pointerId; joyC.x = Math.max(R, e.clientX); joyC.y = Math.min(innerHeight - R * .6, e.clientY);
+    joy.style.left = (joyC.x - R) + 'px'; joy.style.top = (joyC.y - R) + 'px'; joy.style.bottom = 'auto'; joy.classList.add('on'); moveJoy(e);
+  } else cams[e.pointerId] = { x: e.clientX, y: e.clientY };
 });
 addEventListener('pointermove', function (e) {
   if (e.pointerId === joyId) { moveJoy(e); return; }
   var c = cams[e.pointerId]; if (!c) return;
-  var ids = Object.keys(cams);
+  var ids = Object.keys(cams); camIdle = 0;
   if (ids.length >= 2) {
     var a = cams[ids[0]], b = cams[ids[1]], d0 = Math.hypot(a.x - b.x, a.y - b.y);
     c.x = e.clientX; c.y = e.clientY;
     var d1 = Math.hypot(a.x - b.x, a.y - b.y); if (d0 > 5 && d1 > 5) { dist *= d0 / d1; clampDist(); }
   } else {
-    yaw -= (e.clientX - c.x) * .006; pitch = Math.max(-.25, Math.min(1.4, pitch + (e.clientY - c.y) * .005)); c.x = e.clientX; c.y = e.clientY;
+    yaw -= (e.clientX - c.x) * .006; pitch = Math.max(-.25, Math.min(1.3, pitch + (e.clientY - c.y) * .005)); c.x = e.clientX; c.y = e.clientY;
   }
 });
 function up(e) { if (e.pointerId === joyId) resetJoy(); delete cams[e.pointerId]; }
@@ -266,28 +314,74 @@ addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
 function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-/* ---------- цикл ---------- */
+/* ---------- прыжок и вскарабкивание ---------- */
 var clock = new THREE.Clock();
-
-/* ---------- прыжок ---------- */
-var vy = 0, air = false;
-function jump() { if (!air && mapReady) { air = true; vy = 5.8; } }
+var vy = 0, air = false, airStyle = 'hop', landT = 0, climb = null, speed = 0, time = 0;
+function rayDist(x, y, z, dx, dy, dz, max) {      /* ближайшая преграда по лучу */
+  var best = max;
+  ray.origin.set(x, y, z); ray.direction.set(dx, dy, dz);
+  near(Math.min(x, x + dx * max), Math.min(z, z + dz * max), Math.max(x, x + dx * max), Math.max(z, z + dz * max)).forEach(function (i) {
+    if (!i.soft && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit)) best = Math.min(best, Math.hypot(hit.x - x, hit.y - y, hit.z - z));
+  });
+  return best;
+}
+function findLedge() {                            /* есть ли впереди край, на который можно залезть */
+  var fx = -Math.sin(face), fz = -Math.cos(face), wall = 1.1;
+  [.45, .9, 1.35, 1.8, 2.3, 2.8].forEach(function (h) { wall = Math.min(wall, rayDist(pos.x, pos.y + h, pos.z, fx, 0, fz, 1.1)); });
+  if (wall >= 1.1) return null;
+  var tx = pos.x + fx * (wall + .3), tz = pos.z + fz * (wall + .3), top = -Infinity;
+  ray.origin.set(tx, pos.y + 3.3, tz); ray.direction.set(0, -1, 0);
+  near(tx, tz, tx, tz).forEach(function (i) {
+    if (i.floor && !i.soft && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > top) top = hit.y;
+  });
+  var h = top - pos.y;
+  if (!(h > .72 && h < 3.1) || Math.abs(tx) > LIM || Math.abs(tz) > LIM) return null;
+  if (rayDist(tx, top + .12, tz, 0, 1, 0, 1.6) < 1.5) return null;   /* наверху нет места */
+  return { top: top, h: h, wx: pos.x + fx * Math.max(0, wall - .32), wz: pos.z + fz * Math.max(0, wall - .32), tx: tx + fx * .12, tz: tz + fz * .12 };
+}
+function jump() {
+  if (!mapReady || climb) return;
+  var l = findLedge();
+  if (l && l.h < 3.1) {
+    climb = { l: l, t: 0, x: pos.x, y: pos.y, z: pos.z, low: l.h < 1.35 };
+    air = false; vy = 0; return;
+  }
+  if (!air) { air = true; vy = 5.3; airStyle = speed > 3 ? 'leap' : 'hop'; }
+}
+function ease(k) { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
+function stepClimb(dt) {             /* повис → подтянулся → перелез; возвращает позу */
+  var c = climb, l = c.l, t = c.t += dt, k;
+  function mix(a, b, k) { return a + (b - a) * ease(k); }
+  if (c.low) {                       /* низкая преграда: перемахнуть с опорой на руку */
+    k = t / .55;
+    pos.x = mix(c.x, l.tx, (k - .2) / .8); pos.z = mix(c.z, l.tz, (k - .2) / .8); pos.y = mix(c.y, l.top, k / .7);
+    if (k >= 1) climb = null;
+    return k < .65 ? 'over' : 'land';
+  }
+  var hangY = Math.max(c.y, l.top - 2.18), midY = l.top - .95;
+  if (t < .5) { pos.x = mix(c.x, l.wx, t / .22); pos.z = mix(c.z, l.wz, t / .22); pos.y = mix(c.y, hangY, t / .3); return 'hang'; }
+  if (t < .95) { pos.y = mix(hangY, midY, (t - .5) / .45); return 'pull'; }
+  k = (t - .95) / .45;
+  pos.y = mix(midY, l.top, k); pos.x = mix(l.wx, l.tx, (k - .15) / .85); pos.z = mix(l.wz, l.tz, (k - .15) / .85);
+  if (k >= 1) { climb = null; landT = .1; }
+  return 'over';
+}
 addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
 
-/* одна кнопка: короткое нажатие — прыжок, удержание + джойстик — бег */
+/* кнопка: коснуться — прыжок или залезть, удерживать — спринт */
 var running = false, runBtn = document.getElementById('jump'), pressedAt = 0, holdTimer;
 function setRun(on) { running = on; runBtn.classList.toggle('on', on); }
 runBtn.addEventListener('pointerdown', function (e) {
   e.preventDefault(); runBtn.setPointerCapture(e.pointerId); pressedAt = Date.now();
-  holdTimer = setTimeout(function () { setRun(true); }, 200);
+  holdTimer = setTimeout(function () { setRun(true); }, 220);
 });
-runBtn.addEventListener('pointerup', function () { if (pressedAt && Date.now() - pressedAt < 200) jump(); });
+runBtn.addEventListener('pointerup', function () { if (pressedAt && Date.now() - pressedAt < 220) jump(); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { runBtn.addEventListener(n, function () { clearTimeout(holdTimer); pressedAt = 0; setRun(false); }); });
 
 /* ---------- удар правой рукой ---------- */
 var punchT = 1, punchBtn = document.getElementById('punch');
 function punch() {
-  if (punchT < 1) return;
+  if (punchT < 1 || climb) return;
   punchT = 0; punchBtn.classList.add('on');
   setTimeout(function () { punchBtn.classList.remove('on'); }, 150);
 }
@@ -320,41 +414,62 @@ function drawMini() {
     mini.beginPath(); mini.arc(C, C, R + 8, bottom - Math.PI * Math.min(100, hp) / 100, bottom); mini.stroke();
   }
 }
-var eye = new THREE.Vector3(), back = new THREE.Vector3();
+
+var eye = new THREE.Vector3(), look = new THREE.Vector3(), back = new THREE.Vector3(), camD = 3.7, camY = null;
 function tick() {
-  var dt = Math.min(clock.getDelta(), .05);
+  var dt = Math.min(clock.getDelta(), .05); time += dt; camIdle += dt;
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
-  var m = Math.min(1, Math.hypot(ix, iy)), targetAmp = 0;
-  if (m > .05) {
-    var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    var sp = (keys.shift || running ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
-    var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
-    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift || running ? 1.3 : 1));
-  }
-  if (mapReady) {
-    var ground = floorAt(pos.x, pos.z, pos.y);
-    if (!air && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
-    if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
-    else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
+  var m = Math.min(1, Math.hypot(ix, iy)), state = 'idle', sprint = running || keys.shift;
+  /* чуть наклонил джойстик — шаг, до конца — бег, с кнопкой — спринт */
+  var want = m < .08 || climb ? 0 : sprint ? 7.2 : m < .72 ? 1.0 + m * 1.3 : 4.8;
+  speed += (want - speed) * Math.min(1, dt * (want > speed ? 7 : 12));
+  var px = pos.x, pz = pos.z;
+  if (climb) { state = stepClimb(dt); speed = 0; }
+  else {
+    if (m > .08) {
+      var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
+      var dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
+      face = Math.atan2(-dx, -dz);
+    }
+    if (speed > .05) {
+      var p = collide(pos.x - Math.sin(face) * speed * dt, pos.z - Math.cos(face) * speed * dt, pos.y); pos.x = p.x; pos.z = p.z;
+    }
+    if (mapReady) {
+      var ground = floorAt(pos.x, pos.z, pos.y);
+      if (!air && pos.y - ground > .8) { air = true; vy = 0; airStyle = 'hop'; }   /* сошёл с высоты */
+      if (air) { vy -= 15 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; landT = speed > 3 ? .08 : .18; } }
+      else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
+    }
+    var moved = Math.hypot(pos.x - px, pos.z - pz) / Math.max(dt, .001);
+    if (air) state = airStyle;
+    else if (landT > 0) { landT -= dt; state = 'land'; }
+    else if (moved > .25) state = speed > 6 ? 'sprint' : speed > 2.8 ? 'run' : 'walk';
+    /* фаза шага идёт от пройденного пути, чтобы ноги не скользили */
+    phase += moved * dt * Math.PI / (state === 'walk' ? .72 : state === 'run' ? 1.35 : 1.75);
   }
   holder.position.set(pos.x, pos.y, pos.z);
-  holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
-  updateChar(dt, targetAmp);
+  holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 11);
+  updateChar(dt, state);
   if (punchT < 1) {
     punchT = Math.min(1, punchT + dt / .38);
     if (rig) {
       var reach = Math.sin(Math.PI * punchT), blend = Math.min(1, punchT * 5, (1 - punchT) * 5);
-      swing(BONE.armR, (.35 - 1.85 * reach) * blend);       /* замах назад и выпад вперёд */
-      swing(BONE.foreR, -1.7 * (1 - reach) * blend);        /* локоть согнут, в ударе прямой */
+      arm('R', (.35 - 1.85 * reach) * blend, -1.7 * (1 - reach) * blend);   /* замах и выпад */
     }
   }
-  if (air && rig) { swing(BONE.thighL, -.6); swing(BONE.thighR, -.25); swing(BONE.calfL, .9); swing(BONE.calfR, .6); }
-  eye.set(pos.x, pos.y + 1.55, pos.z);
+  /* камера за спиной: сама мягко доворачивается на бегу, пока её не трогают */
+  var turn = Math.atan2(Math.sin(face - yaw), Math.cos(face - yaw));
+  if (speed > .5 && camIdle > 1.2 && !Object.keys(cams).length && Math.abs(turn) < 2.3)
+    yaw += turn * Math.min(1, dt * Math.min(speed, 5) * .28);
+  if (camY === null) camY = pos.y;
+  camY += (pos.y - camY) * Math.min(1, dt * 9);
+  eye.set(pos.x, camY + 1.45, pos.z);
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-  var d = camDistance(eye, back, dist);
-  camera.position.copy(eye).addScaledVector(back, d); camera.position.y = Math.max(pos.y + .3, camera.position.y);
-  camera.lookAt(eye);
+  var free = camDistance(eye, back, dist + (speed > 6 ? .5 : 0));
+  camD = free < camD ? free : camD + (free - camD) * Math.min(1, dt * 4);
+  camera.position.copy(eye).addScaledVector(back, camD); camera.position.y = Math.max(camY + .3, camera.position.y);
+  look.set(eye.x, eye.y + .12, eye.z); camera.lookAt(look);
   sky.position.copy(camera.position);
   renderer.render(scene, camera); drawMini(); requestAnimationFrame(tick);
 }
