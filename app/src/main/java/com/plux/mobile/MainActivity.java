@@ -2,17 +2,10 @@ package com.plux.mobile;
 
 import android.Manifest;
 import android.app.Activity;
-import android.content.ContentResolver;
-import android.content.ContentUris;
-import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
-import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -41,8 +34,7 @@ public class MainActivity extends Activity {
     /** Откуда качаются файлы игры (см. cache/manifest.json в репозитории). */
     private static final String MANIFEST_URL =
             "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/manifest.json";
-    private static final String FOLDER = "Plux_Cache";
-    private static final int REQ_STORAGE = 7;
+    private static final String FOLDER = "plux_cache";
 
     private WebView web;
     private SharedPreferences prefs;
@@ -95,7 +87,7 @@ public class MainActivity extends Activity {
         web.loadUrl(ASSETS + "index.html");
     }
 
-    /* ---------- загрузка файлов игры в Download/Plux_Cache ---------- */
+    /* ---------- загрузка файлов игры в личную папку приложения ---------- */
 
     private static final int REQ_GOOGLE = 88;
 
@@ -129,7 +121,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isReady() {
-            return prefs.getBoolean("cache_done", false);
+            return prefs.getBoolean("cache_done", false) && cacheRoot().isDirectory();
         }
 
         @JavascriptInterface
@@ -139,13 +131,7 @@ public class MainActivity extends Activity {
     }
 
     private void beginDownload() {
-        if (downloading) return;
-        if (Build.VERSION.SDK_INT < 29
-                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
-            return;
-        }
-        startThread();
+        if (!downloading) startThread();
     }
 
     private static final int REQ_MIC = 77;
@@ -175,10 +161,6 @@ public class MainActivity extends Activity {
                 micRequest = null;
             }
             return;
-        }
-        if (code == REQ_STORAGE) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startThread();
-            else js("onError(" + JSONObject.quote("Нужно разрешение на доступ к памяти") + ")");
         }
     }
 
@@ -253,39 +235,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* кэш лежит в личной папке приложения (/data/data/…): другим приложениям он не виден,
+       в резервную копию не попадает и удаляется вместе с игрой */
+    private File cacheRoot() {
+        return new File(getNoBackupFilesDir(), FOLDER);
+    }
+
     private OutputStream openOut(String path) throws IOException {
-        String dir = FOLDER;
-        String name = path;
-        int s = path.lastIndexOf('/');
-        if (s >= 0) {
-            dir = FOLDER + "/" + path.substring(0, s);
-            name = path.substring(s + 1);
-        }
-        if (Build.VERSION.SDK_INT >= 29) {
-            String rel = Environment.DIRECTORY_DOWNLOADS + "/" + dir + "/";
-            ContentResolver r = getContentResolver();
-            Uri coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-            Cursor cur = r.query(coll, new String[]{MediaStore.MediaColumns._ID},
-                    MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
-                    new String[]{rel, name}, null);
-            if (cur != null) {
-                while (cur.moveToNext()) r.delete(ContentUris.withAppendedId(coll, cur.getLong(0)), null, null);
-                cur.close();
-            }
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, rel);
-            Uri u = r.insert(coll, v);
-            if (u == null) throw new IOException("Не удалось создать файл " + name);
-            OutputStream o = r.openOutputStream(u);
-            if (o == null) throw new IOException("Не удалось записать файл " + name);
-            return o;
-        } else {
-            File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), dir);
-            d.mkdirs();
-            return new FileOutputStream(new File(d, name));
-        }
+        File root = cacheRoot();
+        File f = new File(root, path);
+        if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
+            throw new IOException("Неверный путь файла");
+        File dir = f.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Не удалось создать папку кэша");
+        return new FileOutputStream(f);
     }
 
     private void js(final String code) {
