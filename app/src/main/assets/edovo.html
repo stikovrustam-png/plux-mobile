@@ -176,7 +176,7 @@ var sky = new THREE.Mesh(new THREE.SphereGeometry(300, 16, 12), new THREE.MeshBa
 sky.renderOrder = -1; scene.add(sky);
 
 /* ---------- карта: автовокзал ---------- */
-var LIM = 68, ROAD_END = -73.75, CELL = 4, grid = {}, mapReady = false;
+var LIM = 68, ROAD_END = -87.75, CELL = 4, grid = {}, mapReady = false;
 function cells(x0, z0, x1, z1, fn) {
   for (var i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
     for (var k = Math.floor(z0 / CELL); k <= Math.floor(z1 / CELL); k++) fn(i + ',' + k);
@@ -234,9 +234,19 @@ var mapLoad = Promise.all([
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
   var a = -69.37, b = 69.37, far = ROAD_END, edge = -67.75;
   quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
-  var mid = (far + edge) / 2;
-  for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
-    quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
+  [5, 10, 15].forEach(function (d) {                    /* три ряда штрихов: четыре полосы */
+    var mid = far + d;
+    for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
+      quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
+  });
+  /* отбойник по дальнему краю: чёрно-белые полосы на столбиках */
+  var cv = document.createElement('canvas'); cv.width = 64; cv.height = 8;
+  var cx = cv.getContext('2d'); cx.fillStyle = '#d9d9d6'; cx.fillRect(0, 0, 64, 8); cx.fillStyle = '#222'; cx.fillRect(0, 0, 32, 8);
+  var stripes = new THREE.CanvasTexture(cv); stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.x = (b - a) / 2;
+  var rail = new THREE.Mesh(new THREE.BoxGeometry(b - a, .28, .12), new THREE.MeshBasicMaterial({ map: stripes }));
+  rail.position.set(0, .75, far + .3); scene.add(rail);
+  var postGeo = new THREE.BoxGeometry(.14, .8, .14), postMat = new THREE.MeshBasicMaterial({ color: 0x8b8b86 });
+  for (var px = a + .5; px < b; px += 4) { var post = new THREE.Mesh(postGeo, postMat); post.position.set(px, .4, far + .2); scene.add(post); }
   mapReady = true;
 });
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
@@ -259,7 +269,7 @@ function collide(x, z, y) {          /* стены выталкивают пер
       if (d < R && flat > 1e-4) { var push = (R - d) / flat; x += dx * push; z += dz * push; }
     });
   });
-  return { x: Math.max(-LIM, Math.min(LIM, x)), z: Math.max(ROAD_END + .5, Math.min(LIM, z)) };
+  return { x: Math.max(-LIM, Math.min(LIM, x)), z: Math.max(ROAD_END + .8, Math.min(LIM, z)) };
 }
 function camDistance(from, dir, max) {   /* камера не проходит сквозь стены */
   var ex = from.x + dir.x * max, ez = from.z + dir.z * max, d = max;
@@ -424,7 +434,9 @@ function drawMini() {
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
     mini.fillStyle = '#d8d8d8';
-    for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, ((ROAD_END - 67.75) / 2 - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+    [5, 10, 15].forEach(function (d) {
+      for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+    });
   }
   mini.restore();
   mini.save(); mini.translate(C, C); mini.rotate(yaw - face);
