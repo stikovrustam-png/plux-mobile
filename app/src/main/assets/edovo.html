@@ -221,6 +221,16 @@ var mapLoad = Promise.all([
     }
   });
   scene.add(new THREE.Mesh(geo, mats));
+  /* больница в конце северной дороги: площадка под ней и модель из bolnica.dff */
+  var pad = new THREE.Mesh(new THREE.PlaneGeometry(65.63, 65), new THREE.MeshBasicMaterial({ color: 0x6f716f }));
+  pad.rotation.x = -Math.PI / 2; pad.position.set(-102.185, .02, -77.75); scene.add(pad);
+  fetch('bolnica.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+    var g = new THREE.BufferGeometry(), n = 23937;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, 0, n * 3), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, n * 12, n * 3), 3, true));
+    var house = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    house.position.set(-103.5, 0, -77.75); scene.add(house);
+  }).catch(function (e) { console.error(e); });
   /* дорога вдоль северного края на всю ширину вокзала: асфальт и штрихи те же, что на карте */
   function quad(x0, z0, x1, z1, y, uvs, file, cutOut) {
     var g = new THREE.BufferGeometry();
@@ -251,7 +261,7 @@ var mapLoad = Promise.all([
 });
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
-  if (z < -67.75) return .022;
+  if (z < -67.75 || x < -69.37) return .022;
   var best = -Infinity;
   ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
   near(x, z, x, z).forEach(function (i) {
@@ -269,7 +279,9 @@ function collide(x, z, y) {          /* стены выталкивают пер
       if (d < R && flat > 1e-4) { var push = (R - d) / flat; x += dx * push; z += dz * push; }
     });
   });
-  return { x: Math.max(-LIM, Math.min(LIM, x)), z: Math.max(ROAD_END + .8, Math.min(LIM, z)) };
+  if (x < -69.37) z = Math.max(-109.5, Math.min(-46, z)); else if (x > -LIM - .1) z = Math.min(z, LIM);
+  if (x < -72.5 && z > -109 && z < -46.5) x = -72.5;          /* стены больницы */
+  return { x: Math.max(-LIM - (z < -46 && z > -110 ? 5 : 0), Math.min(LIM, x)), z: Math.max(ROAD_END + .8, Math.min(LIM, z)) };
 }
 function camDistance(from, dir, max) {   /* камера не проходит сквозь стены */
   var ex = from.x + dir.x * max, ez = from.z + dir.z * max, d = max;
@@ -433,6 +445,7 @@ function drawMini() {
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
+    mini.fillStyle = '#eceae4'; mini.fillRect((-103.5 - 30.3 - pos.x) * PX, (-77.75 - 30.9 - pos.z) * PX, 60.5 * PX, 61.8 * PX);
     mini.fillStyle = '#d8d8d8';
     [5, 10, 15].forEach(function (d) {
       for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
