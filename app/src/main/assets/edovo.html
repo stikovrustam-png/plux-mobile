@@ -222,25 +222,15 @@ var mapLoad = Promise.all([
   });
   scene.add(new THREE.Mesh(geo, mats));
   (function () {
-    var P = [], T = [], D = [], DT = [];
+    var P = [], T = [];
     function uvAt(x, z) { return [x * .2 + .545, z * .2 - .037]; }
     function tri(a, b, c, y) { [a, b, c].forEach(function (q) { P.push(q[0], y, q[1]); T.push.apply(T, uvAt(q[0], q[1])); }); }
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
       var at = function (t, o) { return [a[0] + dx * t - dz * o, a[1] + dz * t + dx * o]; };
       var y = .018 - i * .0004;
-      tri(at(0, -10), at(len, -10), at(len, 10), y); tri(at(0, -10), at(len, 10), at(0, 10), y);
-      for (var k = 0; k < 12; k++) {            /* скруглённый стык на повороте */
-        var g0 = k * Math.PI / 6, g1 = g0 + Math.PI / 6;
-        tri(a, [a[0] + 10 * Math.cos(g0), a[1] + 10 * Math.sin(g0)], [a[0] + 10 * Math.cos(g1), a[1] + 10 * Math.sin(g1)], .012);
-      }
-      [-5, 0, 5].forEach(function (o) {
-        for (var t = 4; t + 3.46 < len - 4; t += 6.2) {
-          [[t, o - .145, 0, 0], [t, o + .145, 1, 0], [t + 3.46, o + .145, 1, 1], [t, o - .145, 0, 0], [t + 3.46, o + .145, 1, 1], [t + 3.46, o - .145, 0, 1]].forEach(function (q) {
-            var w = at(q[0], q[1]); D.push(w[0], .03, w[1]); DT.push(q[2], q[3]);
-          });
-        }
-      });
+      var from = i > 1 ? -10 : 0, to = i < PATH.length - 1 ? len + 10 : len;   /* ровные прямые углы */
+      tri(at(from, -10), at(to, -10), at(to, 10), y); tri(at(from, -10), at(to, 10), at(from, 10), y);
     }
     var y0 = .008, c = [[PAD[0], PAD[1]], [PAD[0], PAD[3]], [PAD[2], PAD[3]], [PAD[2], PAD[1]]];
     tri(c[0], c[1], c[2], y0); tri(c[0], c[2], c[3], y0);
@@ -251,7 +241,7 @@ var mapLoad = Promise.all([
       var m = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, side: THREE.DoubleSide }); if (dash) m.alphaTest = .5;
       scene.add(new THREE.Mesh(g, m));
     }
-    add(P, T, '8b88eb80.webp'); add(D, DT, '8026c120.webp', true);
+    add(P, T, '8b88eb80.webp');
   })();
   fetch('bolnica.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
     var g = new THREE.BufferGeometry(), n = 23937;
@@ -281,7 +271,7 @@ var mapLoad = Promise.all([
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
   var a = -69.37, b = 69.37, far = ROAD_END, edge = -67.75;
   quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
-  [5, 10, 15].forEach(function (d) {                    /* три ряда штрихов: четыре полосы */
+  [10].forEach(function (d) {                           /* один ряд штрихов посередине */
     var mid = far + d;
     for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
       quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
@@ -298,7 +288,7 @@ var mapLoad = Promise.all([
 });
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 /* дорога к больнице по маршруту с карты, площадка и стены */
-var PATH = [[-69.37, -77.75], [-224, -104], [-417, -129], [-408, -193], [-378, -288], [-335, -340], [-322, -409], [-288, -495], [-284, -581], [-297, -710], [-332, -722]], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
+var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
 function onMap(x, z) { return Math.abs(x) <= LIM && Math.abs(z) <= LIM; }
 function walkable(x, z) {
   if (!onMap(x, z)) {
@@ -506,12 +496,12 @@ function drawMini() {
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
-    mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = mini.lineCap = 'round'; mini.beginPath();
+    mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = 'miter'; mini.lineCap = 'butt'; mini.beginPath();
     PATH.forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); }); mini.stroke();
     mini.fillStyle = '#6f716f'; mini.fillRect((PAD[0] - pos.x) * PX, (PAD[1] - pos.z) * PX, (PAD[2] - PAD[0]) * PX, (PAD[3] - PAD[1]) * PX);
     mini.fillStyle = '#eceae4'; mini.fillRect((HOUSE[0] - pos.x) * PX, (HOUSE[1] - pos.z) * PX, (HOUSE[2] - HOUSE[0]) * PX, (HOUSE[3] - HOUSE[1]) * PX);
     mini.fillStyle = '#d8d8d8';
-    [5, 10, 15].forEach(function (d) {
+    [10].forEach(function (d) {
       for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
     });
   }
