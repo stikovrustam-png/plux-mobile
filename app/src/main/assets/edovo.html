@@ -227,8 +227,16 @@ var mapLoad = Promise.all([
   fetch('bolnica.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
     var g = new THREE.BufferGeometry(), n = 23937;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, 0, n * 3), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, n * 12, n * 3), 3, true));
-    var house = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf, n * 12, n * 2), 2));
+    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, n * 20, n * 3), 3, true));
+    var list = [[0, 23937, "506FCA80", false]].map(function (q, i) {
+      g.addGroup(q[0], q[1], i);
+      var o = { vertexColors: true, side: THREE.DoubleSide };
+      if (q[2]) { var t = loader.load('bolnica/' + q[2] + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; o.map = t; }
+      if (q[3]) o.alphaTest = .5;
+      return new THREE.MeshBasicMaterial(o);
+    });
+    var house = new THREE.Mesh(g, list);
     house.position.set(-103.5, 0, -77.75); scene.add(house);
   }).catch(function (e) { console.error(e); });
   /* дорога вдоль северного края на всю ширину вокзала: асфальт и штрихи те же, что на карте */
