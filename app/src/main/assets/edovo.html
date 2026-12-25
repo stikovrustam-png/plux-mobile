@@ -316,11 +316,12 @@ function fieldY(x, z) {          /* высота по тем же треугол
   var P = [], UV = [], C = [], I = [], W = FNX + 1;
   for (var k = 0; k <= FNZ; k++) for (var i = 0; i <= FNX; i++) {
     var x = FIELD.x0 + i * FIELD.step, z = FIELD.z0 + k * FIELD.step, n = k * W + i;
-    P.push(x, FH[n], z); UV.push(x / 6, z / 6);
+    P.push(x, FH[n], z); UV.push(x * .202, z * .202);
     /* бугры без освещения не видны, поэтому тень запекаем в цвет вершин */
     var sx = FH[k * W + Math.min(FNX, i + 1)] - FH[k * W + Math.max(0, i - 1)];
     var sz = FH[Math.min(FNZ, k + 1) * W + i] - FH[Math.max(0, k - 1) * W + i];
     var light = Math.max(.6, Math.min(1.2, .9 + sx * .22 - sz * .12 + (FH[n] - .5) * .05));
+    light *= 201 / 255;                 /* яркость как у вокзала */
     C.push(light, light, light);
     if (i < FNX && k < FNZ) I.push(n, n + W, n + 1, n + 1, n + W, n + W + 1);
   }
@@ -329,10 +330,9 @@ function fieldY(x, z) {          /* высота по тем же треугол
   g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setIndex(I);
-  var grass = tex(256, 256, function (c) {
-    c.fillStyle = '#56632f'; c.fillRect(0, 0, 256, 256);
-    speckle(c, 2600, 3, .5, '30,42,14'); speckle(c, 2200, 2, .55, '138,148,72'); speckle(c, 300, 3, .4, '150,125,80');
-  });
+  /* та же трава и тот же масштаб, что на газонах вокзала */
+  var grass = new THREE.TextureLoader().load('vokzal/8027fba0.webp');
+  grass.flipY = false; grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.anisotropy = aniso;
   scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, vertexColors: true })));
 })();
 
@@ -544,7 +544,7 @@ function drawMini() {
   mini.fillStyle = '#26331f'; mini.fillRect(0, 0, 320, 320);
   if (mapImg.complete && mapImg.naturalWidth) {
     mini.translate(C, C); mini.rotate(yaw);
-    mini.fillStyle = '#56632f'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
+    mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
