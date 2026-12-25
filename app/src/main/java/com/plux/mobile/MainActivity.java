@@ -235,10 +235,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* кэш лежит в личной папке приложения (/data/data/…): другим приложениям он не виден,
-       в резервную копию не попадает и удаляется вместе с игрой */
+    /* кэш лежит в Android/data/com.plux.mobile/files/plux_cache: на Android 11+ другие
+       приложения туда не лезут, и папка удаляется вместе с игрой */
     private File cacheRoot() {
-        return new File(getNoBackupFilesDir(), FOLDER);
+        File base = getExternalFilesDir(null);
+        if (base == null) base = getFilesDir();   // общая память недоступна
+        return new File(base, FOLDER);
     }
 
     private OutputStream openOut(String path) throws IOException {
