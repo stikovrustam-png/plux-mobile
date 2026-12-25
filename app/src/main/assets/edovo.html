@@ -286,6 +286,56 @@ var mapLoad = Promise.all([
   for (var px = a + .5; px < b; px += 4) { var post = new THREE.Mesh(postGeo, postMat); post.position.set(px, .4, far + .2); scene.add(post); }
   mapReady = true;
 });
+/* ---------- поле за западным концом дороги: 500 м, бугры и ровные участки ---------- */
+var FIELD = { x0: -569.37, x1: -69.37, z0: ROAD_END, z1: 68.25, step: 2 };
+var FNX = Math.round((FIELD.x1 - FIELD.x0) / FIELD.step), FNZ = Math.round((FIELD.z1 - FIELD.z0) / FIELD.step);
+var FH = new Float32Array((FNX + 1) * (FNZ + 1));
+function smooth(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
+function noise(x, z) {
+  function h(i, k) { var n = Math.imul(i, 374761393) + Math.imul(k, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
+  var i = Math.floor(x), k = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - k);
+  return (h(i, k) * (1 - u) + h(i + 1, k) * u) * (1 - v) + (h(i, k + 1) * (1 - u) + h(i + 1, k + 1) * u) * v;
+}
+(function () {
+  for (var k = 0; k <= FNZ; k++) for (var i = 0; i <= FNX; i++) {
+    var x = FIELD.x0 + i * FIELD.step, z = FIELD.z0 + k * FIELD.step;
+    var bumps = noise(x / 11, z / 11) * 2.4 + noise(x / 5 + 40, z / 5 + 7) * .6;
+    var rough = smooth(.38, .6, noise(x / 45 + 3, z / 45 + 9));      /* 0 = ровная поляна */
+    var start = smooth(4, 24, FIELD.x1 - x);                        /* у дороги ровно */
+    FH[k * (FNX + 1) + i] = .022 + bumps * rough * start;
+  }
+})();
+function inField(x, z) { return x < FIELD.x1 && x >= FIELD.x0 && z >= FIELD.z0 && z <= FIELD.z1; }
+function fieldY(x, z) {          /* высота по тем же треугольникам, что и на экране */
+  var gx = Math.max(0, Math.min(FNX - 1e-4, (x - FIELD.x0) / FIELD.step)), gz = Math.max(0, Math.min(FNZ - 1e-4, (z - FIELD.z0) / FIELD.step));
+  var i = Math.floor(gx), k = Math.floor(gz), u = gx - i, v = gz - k, n = k * (FNX + 1) + i;
+  var a = FH[n], b = FH[n + 1], c = FH[n + FNX + 1], d = FH[n + FNX + 2];
+  return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+}
+(function () {
+  var P = [], UV = [], C = [], I = [], W = FNX + 1;
+  for (var k = 0; k <= FNZ; k++) for (var i = 0; i <= FNX; i++) {
+    var x = FIELD.x0 + i * FIELD.step, z = FIELD.z0 + k * FIELD.step, n = k * W + i;
+    P.push(x, FH[n], z); UV.push(x / 6, z / 6);
+    /* бугры без освещения не видны, поэтому тень запекаем в цвет вершин */
+    var sx = FH[k * W + Math.min(FNX, i + 1)] - FH[k * W + Math.max(0, i - 1)];
+    var sz = FH[Math.min(FNZ, k + 1) * W + i] - FH[Math.max(0, k - 1) * W + i];
+    var light = Math.max(.6, Math.min(1.2, .9 + sx * .22 - sz * .12 + (FH[n] - .5) * .05));
+    C.push(light, light, light);
+    if (i < FNX && k < FNZ) I.push(n, n + W, n + 1, n + 1, n + W, n + W + 1);
+  }
+  var g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  var grass = tex(256, 256, function (c) {
+    c.fillStyle = '#56632f'; c.fillRect(0, 0, 256, 256);
+    speckle(c, 2600, 3, .5, '30,42,14'); speckle(c, 2200, 2, .55, '138,148,72'); speckle(c, 300, 3, .4, '150,125,80');
+  });
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, vertexColors: true })));
+})();
+
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 /* дорога к больнице по маршруту с карты, площадка и стены */
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
@@ -298,7 +348,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(-69.37, ROAD_END + .8, LIM, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, LIM, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -314,6 +364,7 @@ function walkable(x, z) {
   return { x: x, z: z };
 }
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
+  if (inField(x, z)) return fieldY(x, z);
   if (z < -67.75 || !onMap(x, z)) return .022;
   var best = -Infinity;
   ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
@@ -493,6 +544,7 @@ function drawMini() {
   mini.fillStyle = '#26331f'; mini.fillRect(0, 0, 320, 320);
   if (mapImg.complete && mapImg.naturalWidth) {
     mini.translate(C, C); mini.rotate(yaw);
+    mini.fillStyle = '#56632f'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
@@ -543,6 +595,7 @@ function tick() {
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   var d = camDistance(eye, back, dist);
   camera.position.copy(eye).addScaledVector(back, d); camera.position.y = Math.max(pos.y + .3, camera.position.y);
+  if (inField(camera.position.x, camera.position.z)) camera.position.y = Math.max(camera.position.y, fieldY(camera.position.x, camera.position.z) + .4);
   camera.lookAt(eye);
   sky.position.copy(camera.position);
   renderer.render(scene, camera); drawMini(); drawBot(); drawVoice(); requestAnimationFrame(tick);
