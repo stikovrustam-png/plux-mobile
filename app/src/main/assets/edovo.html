@@ -553,7 +553,7 @@ micBtn.addEventListener('click', function () {
 });
 document.addEventListener('visibilitychange', function () { if (document.hidden) micStop(); });
 function drawVoice() {             /* значок виден только над тем, кто говорит, и только другим */
-  if (typeof botTalkUntil === 'undefined') return;
+  if (typeof botTalkUntil === 'undefined' || !voice) return;   /* voice задаётся ниже по коду */
   voice.hidden = !(botPlaced && Date.now() < botTalkUntil);
   if (voice.hidden) return;
   camera.updateMatrixWorld();
