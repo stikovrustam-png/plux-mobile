@@ -276,7 +276,7 @@ var mapLoad = Promise.all([
     scene.add(new THREE.Mesh(g, mt));
   }
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
-  var a = -69.37, b = 69.37, far = ROAD_END, edge = -67.75;
+  var a = -69.37, b = 119.37, far = ROAD_END, edge = -67.75;
   quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
   [10].forEach(function (d) {                           /* один ряд штрихов посередине */
     var mid = far + d;
@@ -288,7 +288,7 @@ var mapLoad = Promise.all([
   var cx = cv.getContext('2d'); cx.fillStyle = '#d9d9d6'; cx.fillRect(0, 0, 64, 8); cx.fillStyle = '#222'; cx.fillRect(0, 0, 32, 8);
   var stripes = new THREE.CanvasTexture(cv); stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.x = (b - a) / 2;
   var rail = new THREE.Mesh(new THREE.BoxGeometry(b - a, .28, .12), new THREE.MeshBasicMaterial({ map: stripes }));
-  rail.position.set(0, .75, far + .3); scene.add(rail);
+  rail.position.set((a + b) / 2, .75, far + .3); scene.add(rail);
   var postGeo = new THREE.BoxGeometry(.14, .8, .14), postMat = new THREE.MeshBasicMaterial({ color: 0x8b8b86 });
   for (var px = a + .5; px < b; px += 4) { var post = new THREE.Mesh(postGeo, postMat); post.position.set(px, .4, far + .2); scene.add(post); }
   mapReady = true;
@@ -379,7 +379,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, LIM, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, 119.37, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -716,14 +716,14 @@ function drawMini() {
     mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
-    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
+    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 188.74 * PX, (-67.75 - ROAD_END) * PX);
     mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = 'miter'; mini.lineCap = 'butt'; mini.beginPath();
     PATH.forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); }); mini.stroke();
     mini.fillStyle = '#6f716f'; mini.fillRect((PAD[0] - pos.x) * PX, (PAD[1] - pos.z) * PX, (PAD[2] - PAD[0]) * PX, (PAD[3] - PAD[1]) * PX);
     mini.fillStyle = '#eceae4'; mini.fillRect((HOUSE[0] - pos.x) * PX, (HOUSE[1] - pos.z) * PX, (HOUSE[2] - HOUSE[0]) * PX, (HOUSE[3] - HOUSE[1]) * PX);
     mini.fillStyle = '#d8d8d8';
     [10].forEach(function (d) {
-      for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+      for (var rx = -67.87; rx + 3.46 < 119.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
     });
   }
   mini.restore();
