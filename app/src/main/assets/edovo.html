@@ -283,14 +283,6 @@ var mapLoad = Promise.all([
     for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
       quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
   });
-  /* отбойник по дальнему краю: чёрно-белые полосы на столбиках */
-  var cv = document.createElement('canvas'); cv.width = 64; cv.height = 8;
-  var cx = cv.getContext('2d'); cx.fillStyle = '#d9d9d6'; cx.fillRect(0, 0, 64, 8); cx.fillStyle = '#222'; cx.fillRect(0, 0, 32, 8);
-  var stripes = new THREE.CanvasTexture(cv); stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.x = (b - a) / 2;
-  var rail = new THREE.Mesh(new THREE.BoxGeometry(b - a, .28, .12), new THREE.MeshBasicMaterial({ map: stripes }));
-  rail.position.set((a + b) / 2, .75, far + .3); scene.add(rail);
-  var postGeo = new THREE.BoxGeometry(.14, .8, .14), postMat = new THREE.MeshBasicMaterial({ color: 0x8b8b86 });
-  for (var px = a + .5; px < b; px += 4) { var post = new THREE.Mesh(postGeo, postMat); post.position.set(px, .4, far + .2); scene.add(post); }
   mapReady = true;
 });
 /* ---------- поле за западным концом дороги: 500 м, бугры и ровные участки ---------- */
@@ -309,7 +301,7 @@ var FH = new Float32Array((FNX + 1) * (FNZ + 1));
     var x = FIELD.x0 + i * FIELD.step, z = FIELD.z0 + k * FIELD.step;
     var bumps = noise(x / 11, z / 11) * 2.4 + noise(x / 5 + 40, z / 5 + 7) * .6;
     var rough = smooth(.38, .6, noise(x / 45 + 3, z / 45 + 9));      /* 0 = ровная поляна */
-    var start = smooth(4, 24, west ? FIELD.x1 - x : x - FIELD.x0);                        /* у дороги ровно */
+    var start = FIELD.flatTo ? smooth(FIELD.flatTo, FIELD.flatTo + 20, FIELD.z1 - z) : smooth(4, 24, west ? FIELD.x1 - x : x - FIELD.x0);                        /* у дороги ровно */
     FH[k * (FNX + 1) + i] = .022 + (flat ? 0 : bumps * rough * start);
   }
 })();
@@ -345,11 +337,14 @@ FIELD.y = function (x, z) {          /* высота по тем же треуг
 
 }
 var FIELD2 = { x0: 69.37, x1: 154.37, z0: -67.75, z1: 68.25, step: 2 };      /* 85 м на востоке, ровное */
-var FIELD3 = { x0: 154.37, x1: 604.37, z0: -67.75, z1: 68.25, step: 2 };    /* 450 м неровного за ровным */
-var FIELDS = [FIELD, FIELD2, FIELD3];
-makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false);
+/* 450 м от дороги на север: первые 85 м ровные, дальше бугры; FIELD4 закрывает угол у конца дороги */
+var FIELD3 = { x0: -69.37, x1: 154.63, z0: ROAD_END - 450, z1: ROAD_END, step: 2, flatTo: 85 };
+var FIELD4 = { x0: 119.37, x1: 154.37, z0: ROAD_END, z1: -67.75, step: 1 };
+var FIELDS = [FIELD, FIELD2, FIELD3, FIELD4];
+makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false); makeField(FIELD4, false, true);
 function inField(x, z) { return FIELDS.some(function (F) { return x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1 && x !== -69.37 && x !== 69.37; }); }
-function fieldY(x, z) { return (x < 0 ? FIELD : x <= FIELD2.x1 ? FIELD2 : FIELD3).y(x, z); }
+function fieldY(x, z) { var F = FIELDS.filter(function (q) { return x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1; })[0];
+  return F ? F.y(x, z) : .022; }
 /* ---------- забор между концом дороги и полем (модель zabor_008) ---------- */
 var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
 fetch('zabor/model.json').then(function (r) { return r.json(); }).then(function (m) {
@@ -386,7 +381,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD3.x1, FIELD3.z1); box(-69.37, ROAD_END + .8, 119.37, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(LIM, ROAD_END, FIELD4.x1, -67); box(-69.37, ROAD_END + .8, 119.37, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -723,6 +718,7 @@ function drawMini() {
     mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
     mini.fillRect((FIELD2.x0 - pos.x) * PX, (FIELD2.z0 - pos.z) * PX, (FIELD2.x1 - FIELD2.x0) * PX, (FIELD2.z1 - FIELD2.z0) * PX);
     mini.fillRect((FIELD3.x0 - pos.x) * PX, (FIELD3.z0 - pos.z) * PX, (FIELD3.x1 - FIELD3.x0) * PX, (FIELD3.z1 - FIELD3.z0) * PX);
+    mini.fillRect((FIELD4.x0 - pos.x) * PX, (FIELD4.z0 - pos.z) * PX, (FIELD4.x1 - FIELD4.x0) * PX, (FIELD4.z1 - FIELD4.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 188.74 * PX, (-67.75 - ROAD_END) * PX);
