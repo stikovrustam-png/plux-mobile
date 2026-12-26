@@ -33,7 +33,7 @@ canvas { display: block; width: 100%; height: 100%; }
 #jump.on, #jump:active { background: rgba(70,190,255,.7); transform: scale(.95); }
 #jump svg { width: 52px; height: 52px; }
 #joy { background: rgba(5,22,58,.4); border: 2px solid #3fc8ff; box-shadow: 0 0 12px rgba(63,200,255,.45); }
-#knob { left: 41px; top: 41px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
+#knob { left: 39px; top: 39px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
 #menu { background: rgba(5,22,58,.82); color: #fff; border: 2px solid #3fc8ff; }
 #punch { position: fixed; right: calc(40px + env(safe-area-inset-right, 0px)); bottom: calc(132px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; }
 #jump, #punch, #jump.on, #jump:active, #punch.on { background: none; border: 0; padding: 0; }
@@ -638,7 +638,7 @@ var joy = document.getElementById('joy'), knob = document.getElementById('knob')
 function clampDist() { dist = Math.max(1.4, Math.min(16, dist)); }
 function moveJoy(e) {
   var r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
-  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .7 + 'px,' + dy / len * k * R * .7 + 'px)';
+  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * 61 + 'px,' + dy / len * k * 61 + 'px)';
 }
 function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; joy.style.display = 'none'; }
 addEventListener('pointerdown', function (e) {
