@@ -301,7 +301,7 @@ function noise(x, z) {
   var i = Math.floor(x), k = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - k);
   return (h(i, k) * (1 - u) + h(i + 1, k) * u) * (1 - v) + (h(i, k + 1) * (1 - u) + h(i + 1, k + 1) * u) * v;
 }
-function makeField(FIELD, west) {
+function makeField(FIELD, west, flat) {
 var FNX = Math.round((FIELD.x1 - FIELD.x0) / FIELD.step), FNZ = Math.round((FIELD.z1 - FIELD.z0) / FIELD.step);
 var FH = new Float32Array((FNX + 1) * (FNZ + 1));
 (function () {
@@ -310,7 +310,7 @@ var FH = new Float32Array((FNX + 1) * (FNZ + 1));
     var bumps = noise(x / 11, z / 11) * 2.4 + noise(x / 5 + 40, z / 5 + 7) * .6;
     var rough = smooth(.38, .6, noise(x / 45 + 3, z / 45 + 9));      /* 0 = ровная поляна */
     var start = smooth(4, 24, west ? FIELD.x1 - x : x - FIELD.x0);                        /* у дороги ровно */
-    FH[k * (FNX + 1) + i] = .022 + (west ? bumps * rough * start : 0);   /* восточное поле ровное */
+    FH[k * (FNX + 1) + i] = .022 + (flat ? 0 : bumps * rough * start);
   }
 })();
 FIELD.y = function (x, z) {          /* высота по тем же треугольникам, что и на экране */
@@ -345,19 +345,20 @@ FIELD.y = function (x, z) {          /* высота по тем же треуг
 
 }
 var FIELD2 = { x0: 69.37, x1: 154.37, z0: -67.75, z1: 68.25, step: 2 };      /* 85 м на востоке, ровное */
-var FIELDS = [FIELD, FIELD2];
-makeField(FIELD, true); makeField(FIELD2, false);
+var FIELD3 = { x0: 154.37, x1: 604.37, z0: -67.75, z1: 68.25, step: 2 };    /* 450 м неровного за ровным */
+var FIELDS = [FIELD, FIELD2, FIELD3];
+makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false);
 function inField(x, z) { return FIELDS.some(function (F) { return x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1 && x !== -69.37 && x !== 69.37; }); }
-function fieldY(x, z) { return (x < 0 ? FIELD : FIELD2).y(x, z); }
-/* ---------- забор между концом дороги и полем (модель zabor_001) ---------- */
+function fieldY(x, z) { return (x < 0 ? FIELD : x <= FIELD2.x1 ? FIELD2 : FIELD3).y(x, z); }
+/* ---------- забор между концом дороги и полем (модель zabor_008) ---------- */
 var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
 fetch('zabor/model.json').then(function (r) { return r.json(); }).then(function (m) {
-  var half = 4.59, n = 2, k = (FENCE.z1 - FENCE.z0) / (n * half * 2), loader = new THREE.TextureLoader();
+  var half = 2.61, n = 4, k = (FENCE.z1 - FENCE.z0) / (n * half * 2), loader = new THREE.TextureLoader();
   m.groups.forEach(function (gr) {
     var t = loader.load('zabor/' + gr.tex + '.png'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
     var mat = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, alphaTest: .5, side: THREE.DoubleSide });
     var P = [], UV = [];
-    gr.i.forEach(function (i) { P.push(m.p[i * 3 + 1], m.p[i * 3 + 2] + .5, m.p[i * 3] * k); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
+    gr.i.forEach(function (i) { P.push(m.p[i * 3 + 1], m.p[i * 3 + 2] + .71, m.p[i * 3] * k); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -385,7 +386,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(-69.37, ROAD_END + .8, 119.37, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD3.x1, FIELD3.z1); box(-69.37, ROAD_END + .8, 119.37, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -721,6 +722,7 @@ function drawMini() {
     mini.translate(C, C); mini.rotate(yaw);
     mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
     mini.fillRect((FIELD2.x0 - pos.x) * PX, (FIELD2.z0 - pos.z) * PX, (FIELD2.x1 - FIELD2.x0) * PX, (FIELD2.z1 - FIELD2.z0) * PX);
+    mini.fillRect((FIELD3.x0 - pos.x) * PX, (FIELD3.z0 - pos.z) * PX, (FIELD3.x1 - FIELD3.x0) * PX, (FIELD3.z1 - FIELD3.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
     mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 188.74 * PX, (-67.75 - ROAD_END) * PX);
