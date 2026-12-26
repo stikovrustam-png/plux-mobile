@@ -343,6 +343,30 @@ function fieldY(x, z) {          /* высота по тем же треугол
   scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, vertexColors: true })));
 })();
 
+/* ---------- забор между концом дороги и полем (модель zabor_001) ---------- */
+var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
+fetch('zabor/model.json').then(function (r) { return r.json(); }).then(function (m) {
+  var half = 4.59, n = 2, k = (FENCE.z1 - FENCE.z0) / (n * half * 2), loader = new THREE.TextureLoader();
+  m.groups.forEach(function (gr) {
+    var t = loader.load('zabor/' + gr.tex + '.png'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+    var mat = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, alphaTest: .5, side: THREE.DoubleSide });
+    var P = [], UV = [];
+    gr.i.forEach(function (i) { P.push(m.p[i * 3 + 1], m.p[i * 3 + 2] + .5, m.p[i * 3] * k); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    for (var s = 0; s < n; s++) { var mesh = new THREE.Mesh(g, mat); mesh.position.set(FENCE.x, 0, FENCE.z0 + (s * 2 + 1) * half * k); scene.add(mesh); }
+  });
+});
+var lastX = null;
+function fenceStop() {                       /* сквозь забор не пройти */
+  if (lastX !== null && pos.z > FENCE.z0 - .4 && pos.z < FENCE.z1 + .4 && pos.y < 1.2) {
+    var side = lastX >= FENCE.x ? 1 : -1;
+    if ((pos.x - FENCE.x) * side < .35) pos.x = FENCE.x + side * .35;
+  }
+  lastX = pos.x;
+}
+
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 /* дорога к больнице по маршруту с карты, площадка и стены */
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
@@ -729,6 +753,7 @@ function tick() {
     face = Math.atan2(-dx, -dz);
   }
   if (mapReady) {
+    fenceStop();
     var ground = floorAt(pos.x, pos.z, pos.y);
     if (!air && !climb && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
     if (climb) { /* высоту ведёт подъём */ } else if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
