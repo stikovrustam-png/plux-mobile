@@ -263,13 +263,15 @@ html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hid
     <h2 id="login-title">Вход в Plux Mobile</h2>
 
     <div id="form-google">
-      <button id="g-go" type="button" aria-label="Войти через Google" style="display:block;width:56px;height:56px;margin:12px auto;padding:0;border-radius:15px;border:1px solid #cfe3ee;background:#fff;overflow:hidden"><img src="google.png" alt="" style="display:block;width:100%;height:100%"></button>
+      <button id="g-go" type="button" aria-label="Войти через Google" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:112px;height:112px;margin:12px auto;border-radius:24px;border:2px solid #bfe0f0;background:#fff;color:#0d3b5c;font:600 14px Unbounded,system-ui,sans-serif"><b style="font:800 46px/1 system-ui,sans-serif;color:#2f7fe0">G</b>Google</button>
+      <p class="note" style="text-align:center">Выберите почту, и персонажи сохранятся за ней.</p>
       <p class="err" id="g-err" role="alert"></p>
     </div>
 
     <div id="guest-wrap">
-      <p style="text-align:center;margin:6px 0 10px">или</p>
+      <hr class="divider">
       <button class="btn guest" id="guest">Войти как гость</button>
+      <p class="note">Для гостя нужно только имя. Оно навсегда останется за вами.</p>
     </div>
     <div id="form-guest" hidden>
       <label class="field"><span>Имя (ваш логин навсегда)</span><input id="gu-nick" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
