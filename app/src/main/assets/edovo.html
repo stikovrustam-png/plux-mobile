@@ -766,6 +766,10 @@ function drawBot(dt) {
   if (!botPlaced) { bot.position.y = floorAt(bot.position.x, bot.position.z, pos.y); botPlaced = bot.visible = true; }
   camera.updateMatrixWorld();
   tagPos.set(bot.position.x, bot.position.y + 2.05, bot.position.z);
+  if (botRig) {                       /* подпись держится над головой, даже когда тело лежит */
+    bot.updateMatrixWorld(true);
+    tagPos.setFromMatrixPosition(botRig.bones[5].matrixWorld); tagPos.y += .4;
+  }
   var far = tagPos.distanceTo(camera.position) > 30;
   tagPos.project(camera);
   tagEl.hidden = far || tagPos.z > 1 || Math.abs(tagPos.x) > 1 || Math.abs(tagPos.y) > 1;
