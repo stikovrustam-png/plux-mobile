@@ -310,7 +310,7 @@ var FH = new Float32Array((FNX + 1) * (FNZ + 1));
     var bumps = noise(x / 11, z / 11) * 2.4 + noise(x / 5 + 40, z / 5 + 7) * .6;
     var rough = smooth(.38, .6, noise(x / 45 + 3, z / 45 + 9));      /* 0 = ровная поляна */
     var start = smooth(4, 24, west ? FIELD.x1 - x : x - FIELD.x0);                        /* у дороги ровно */
-    FH[k * (FNX + 1) + i] = .022 + bumps * rough * start;
+    FH[k * (FNX + 1) + i] = .022 + (west ? bumps * rough * start : 0);   /* восточное поле ровное */
   }
 })();
 FIELD.y = function (x, z) {          /* высота по тем же треугольникам, что и на экране */
@@ -344,7 +344,7 @@ FIELD.y = function (x, z) {          /* высота по тем же треуг
 })();
 
 }
-var FIELD2 = { x0: 69.37, x1: 219.37, z0: -67.75, z1: 68.25, step: 2 };      /* 150 м на востоке */
+var FIELD2 = { x0: 69.37, x1: 154.37, z0: -67.75, z1: 68.25, step: 2 };      /* 85 м на востоке, ровное */
 var FIELDS = [FIELD, FIELD2];
 makeField(FIELD, true); makeField(FIELD2, false);
 function inField(x, z) { return FIELDS.some(function (F) { return x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1 && x !== -69.37 && x !== 69.37; }); }
