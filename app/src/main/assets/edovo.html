@@ -401,9 +401,7 @@ var gender = chr && chr.gender === 'female' ? 'female' : 'male';
 var holder = new THREE.Group(); scene.add(holder);
 var basis = new THREE.Group(); holder.add(basis);
 basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
-var BONE = { thighL: 24, calfL: 25, thighR: 28, calfR: 29, armL: 10, foreL: 11, armR: 16, foreR: 17 };
-var AXIS = new THREE.Vector3(0, 0, 1), qTmp = new THREE.Quaternion();
-var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), phase = 0, amp = 0, face = 0;
+var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), face = 0;
 function loadModel(g) {
   var id = ++loadId, dir = g === 'male' ? 'skin10/' : 'skin40564/';
   Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }), fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })])
@@ -431,44 +429,106 @@ function buildChar(meta, buf, dir) {
     }
     return mat;
   });
-  var n = meta.parents.length, bones = [], inv = [], mw = [], bq0 = [], pw = [], pwi = [], i;
+  var n = meta.parents.length, bones = [], inv = [], mw = [], bq0 = [], i;
   for (i = 0; i < n; i++) { var mi = new THREE.Matrix4().fromArray(meta.inv[i]); inv.push(mi); mw.push(mi.clone().invert()); bones.push(new THREE.Bone()); }
   for (i = 0; i < n; i++) {
     var p = meta.parents[i], loc = p < 0 ? mw[i].clone() : mw[p].clone().invert().multiply(mw[i]);
     loc.decompose(bones[i].position, bones[i].quaternion, bones[i].scale);
     bq0.push(bones[i].quaternion.clone());
-    var q = new THREE.Quaternion(); if (p >= 0) q.setFromRotationMatrix(new THREE.Matrix4().extractRotation(mw[p]));
-    pw.push(q); pwi.push(q.clone().invert());
     if (p >= 0) bones[p].add(bones[i]);
   }
   var mesh = new THREE.SkinnedMesh(geo, mats); mesh.frustumCulled = false;
   mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
   if (chrMesh) basis.remove(chrMesh);
-  chrMesh = mesh; rig = { bones: bones, bq0: bq0, pw: pw, pwi: pwi }; basis.add(mesh); basis.position.y = meta.foot;
+  chrMesh = mesh; rig = { bones: bones, bq0: bq0, bp0: bones[0].position.clone() }; basis.add(mesh); basis.position.y = meta.foot;
 }
-function swing(i, th) { qTmp.setFromAxisAngle(AXIS, th); rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]); }
-var punchT = 1, punchBtn = document.getElementById('punch');
+/* ---------- анимации: только из ped.ifp (файл лежит как есть) ---------- */
+/* номер кости в ped.ifp для каждой кости модели */
+var IDS = [0, 1, 2, 3, 4, 5, 8, 6, 7, 31, 32, 33, 34, 35, 36, 21, 22, 23, 24, 25, 26, 302, 301, 201, 41, 42, 43, 44, 51, 52, 53, 54];
+var ANIMS = null;
+function parseIFP(buf) {
+  var dv = new DataView(buf), o = 36, out = {};
+  function str() { var r = ''; for (var i = 0; i < 24; i++) { var c = dv.getUint8(o + i); if (!c) break; r += String.fromCharCode(c); } o += 24; return r; }
+  function u32() { var v = dv.getUint32(o, true); o += 4; return v; }
+  for (var n = dv.getUint32(32, true); n > 0; n--) {
+    var an = { tracks: {}, dur: 0, dist: 0 }, name = str(), objs = u32(); o += 8;
+    for (; objs > 0; objs--) {
+      str(); var type = u32(), count = u32(), id = u32(), stride = type === 4 ? 8 : 5;
+      var d = new Int16Array(buf.slice(o, o + count * stride * 2)); o += count * stride * 2;
+      an.tracks[id] = { d: d, s: stride, n: count };
+      if (count) an.dur = Math.max(an.dur, d[(count - 1) * stride + 4] / 60);
+      if (id === 0 && stride === 8) an.dist = (d[(count - 1) * 8 + 6] - d[6]) / 1024;   /* путь вперёд за один цикл */
+    }
+    out[name] = an;
+  }
+  return out;
+}
+fetch('ped.ifp').then(function (r) { return r.arrayBuffer(); }).then(function (b) { ANIMS = parseIFP(b); }).catch(function (e) { console.error(e); });
+var SET = {
+  male: { idle: 'IDLE_stance', walk: 'WALK_civi', run: 'run_civi', sprint: 'sprint_civi' },
+  female: { idle: 'woman_idlestance', walk: 'WOMAN_walknorm', run: 'woman_run', sprint: 'sprint_civi' }
+};
+function speedOf(name, def) { var a = ANIMS && ANIMS[name]; return a && a.dur ? a.dist / a.dur : def; }
+
+/* ped.ifp: вверх ось Z, у модели вверх ось X; поворачиваем только корень */
+var ZUP = new THREE.Quaternion(0, Math.SQRT1_2, 0, Math.SQRT1_2);
+var qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3();
+function Animator() { this.name = null; this.rig = null; this.t = 0; this.fade = 1; }
+Animator.prototype.update = function (r, name, loop, dt) {
+  var an = ANIMS && ANIMS[name];
+  if (!r || !an) return;
+  if (name !== this.name || r !== this.rig) {          /* короткий плавный переход */
+    this.fade = this.rig === r ? 0 : 1; this.name = name; this.rig = r; this.t = 0;
+    this.q = r.bones.map(function (b) { return b.quaternion.clone(); }); this.p = r.bones[0].position.clone();
+  } else this.t += dt;
+  this.fade = Math.min(1, this.fade + dt / .15);
+  var t = an.dur ? (loop ? this.t % an.dur : Math.min(this.t, an.dur)) : 0, time = t * 60;
+  for (var i = 0; i < r.bones.length; i++) {
+    var tr = an.tracks[IDS[i]], bone = r.bones[i];
+    qb.copy(r.bq0[i]); if (!i) va.copy(r.bp0);
+    if (tr && tr.n) {
+      var d = tr.d, s = tr.s, k = 0;
+      while (k < tr.n - 1 && d[(k + 1) * s + 4] <= time) k++;
+      var a = k * s, b = Math.min(k + 1, tr.n - 1) * s, u = d[b + 4] > d[a + 4] ? Math.max(0, Math.min(1, (time - d[a + 4]) / (d[b + 4] - d[a + 4]))) : 0;
+      qa.set(d[a], d[a + 1], d[a + 2], d[a + 3]).normalize(); qb.set(d[b], d[b + 1], d[b + 2], d[b + 3]).normalize();
+      qa.slerp(qb, u); qb.copy(qa);
+      /* путь вперёд (y) отдаём движению персонажа, остальное как в файле */
+      if (!i && s === 8) va.set((d[a + 7] + (d[b + 7] - d[a + 7]) * u) / 1024, 0, -(d[a + 5] + (d[b + 5] - d[a + 5]) * u) / 1024);
+      if (!i) qb.premultiply(ZUP);
+    }
+    bone.quaternion.copy(this.q[i]).slerp(qb, this.fade);
+    if (!i) bone.position.copy(this.p).lerp(va, this.fade);
+  }
+};
+
+var anim = new Animator(), botAnim = new Animator(), botRig = null;
+var COMBO = ['FightA_1', 'FightA_2', 'FightA_3'], hitNo = 0, hitT = -1, hitEnd = 0, landT = 0, wasAir = false, airT = 0;
+var punchBtn = document.getElementById('punch');
 function punch() {
-  if (punchT < 1) return;
-  punchT = 0; punchBtn.classList.add('on');
+  if (hitT >= 0 || air || !ANIMS) return;
+  hitNo = Date.now() - hitEnd < 600 ? (hitNo + 1) % COMBO.length : 0;
+  hitT = 0; punchBtn.classList.add('on');
   setTimeout(function () { punchBtn.classList.remove('on'); }, 150);
 }
 punchBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); punch(); });
 addEventListener('keydown', function (e) { if (e.code === 'KeyF') punch(); });
-function updateChar(dt, target) {
-  amp += (target - amp) * Math.min(1, dt * 10);
-  if (!rig) return;
-  phase += dt * (7 + 5 * amp);
-  var A = .55 * amp, s = Math.sin(phase), c = Math.cos(phase);
-  swing(BONE.thighL, -A * s); swing(BONE.thighR, A * s);
-  swing(BONE.calfL, .9 * amp * Math.max(0, c)); swing(BONE.calfR, .9 * amp * Math.max(0, -c));
-  swing(BONE.armL, .7 * A * s); swing(BONE.armR, -.7 * A * s);
-  swing(BONE.foreL, -.25 * amp); swing(BONE.foreR, -.25 * amp);
-  if (punchT < 1) {                                   /* замах и выпад правой */
-    punchT = Math.min(1, punchT + dt / .38);
-    var reach = Math.sin(Math.PI * punchT), blend = Math.min(1, punchT * 5, (1 - punchT) * 5);
-    swing(BONE.armR, (.35 - 1.85 * reach) * blend); swing(BONE.foreR, -1.7 * (1 - reach) * blend);
+function updateChar(dt, move) {                        /* move: 'idle', 'walk', 'run' или 'sprint' */
+  if (!rig || !ANIMS) return;
+  var name, loop = true;
+  if (air) {
+    airT = wasAir ? airT + dt : 0; wasAir = true; landT = 0; hitT = -1;
+    var launching = airT < ANIMS.JUMP_launch.dur && vy > 0;
+    name = launching ? 'JUMP_launch' : 'JUMP_glide'; loop = !launching;
+  } else {
+    if (wasAir) { wasAir = false; landT = ANIMS.JUMP_land.dur; }
+    landT = move === 'idle' ? Math.max(0, landT - dt) : 0;
+    if (hitT >= 0) {
+      name = COMBO[hitNo]; loop = false; hitT += dt;
+      if (hitT >= ANIMS[name].dur) { hitT = -1; hitEnd = Date.now(); }
+    } else if (landT > 0) { name = 'JUMP_land'; loop = false; }
+    else name = SET[gender][move];
   }
+  anim.update(rig, name, loop, dt);
 }
 loadModel(gender);
 
@@ -574,12 +634,14 @@ function tick() {
   var dt = Math.min(clock.getDelta(), .05);
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
-  var m = Math.min(1, Math.hypot(ix, iy)), targetAmp = 0;
-  if (m > .05) {
+  var m = Math.min(1, Math.hypot(ix, iy)), move = 'idle';
+  if (m > .05 && hitT < 0) {
     var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    var sp = (keys.shift || running ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
+    move = keys.shift || running ? 'sprint' : m > .6 ? 'run' : 'walk';
+    var sp = speedOf(SET[gender][move], 5) * dt,      /* скорость из самой анимации */
+        dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
     var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
-    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift || running ? 1.3 : 1));
+    face = Math.atan2(-dx, -dz);
   }
   if (mapReady) {
     var ground = floorAt(pos.x, pos.z, pos.y);
@@ -589,8 +651,7 @@ function tick() {
   }
   holder.position.set(pos.x, pos.y, pos.z);
   holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
-  updateChar(dt, targetAmp);
-  if (air && rig) { swing(BONE.thighL, -.6); swing(BONE.thighR, -.25); swing(BONE.calfL, .9); swing(BONE.calfR, .6); }
+  updateChar(dt, move);
   eye.set(pos.x, pos.y + 1.55, pos.z);
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   var d = camDistance(eye, back, dist);
@@ -598,7 +659,7 @@ function tick() {
   if (inField(camera.position.x, camera.position.z)) camera.position.y = Math.max(camera.position.y, fieldY(camera.position.x, camera.position.z) + .4);
   camera.lookAt(eye);
   sky.position.copy(camera.position);
-  renderer.render(scene, camera); drawMini(); drawBot(); drawVoice(); requestAnimationFrame(tick);
+  renderer.render(scene, camera); drawMini(); drawBot(dt); drawVoice(); requestAnimationFrame(tick);
 }
 /* ---------- бот: второй персонаж, стоит у входа, над ним ник и HP ---------- */
 var bot = new THREE.Group(), botBasis = new THREE.Group(), botReady = false, botPlaced = false, botHp = 100;
@@ -611,11 +672,12 @@ bot.position.set(-9.5, 0, -24); bot.rotation.y = 0;
     .then(function (r) {
       var keep = [chrMesh, rig, basis];
       chrMesh = null; basis = botBasis; buildChar(r[0], r[1], dir);
-      chrMesh = keep[0]; rig = keep[1]; basis = keep[2]; botReady = true;
+      botRig = rig; chrMesh = keep[0]; rig = keep[1]; basis = keep[2]; botReady = true;
     }).catch(function (e) { console.error(e); });
 })();
-function drawBot() {
+function drawBot(dt) {
   if (!botReady || !mapReady) return;
+  botAnim.update(botRig, SET[gender === 'male' ? 'female' : 'male'].idle, true, dt);
   if (!botPlaced) { bot.position.y = floorAt(bot.position.x, bot.position.z, pos.y); botPlaced = bot.visible = true; }
   camera.updateMatrixWorld();
   tagPos.set(bot.position.x, bot.position.y + 2.05, bot.position.z);
