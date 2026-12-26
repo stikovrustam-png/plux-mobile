@@ -481,7 +481,7 @@ Animator.prototype.update = function (r, name, loop, dt) {
     this.fade = this.rig === r ? 0 : 1; this.name = name; this.rig = r; this.t = 0;
     this.q = r.bones.map(function (b) { return b.quaternion.clone(); }); this.p = r.bones[0].position.clone();
   } else this.t += dt;
-  this.fade = Math.min(1, this.fade + dt / .15);
+  this.fade = Math.min(1, this.fade + dt / (/crouch/i.test(name) ? .3 : .15));
   var t = an.dur ? (loop ? this.t % an.dur : Math.min(this.t, an.dur)) : 0, time = t * 60;
   for (var i = 0; i < r.bones.length; i++) {
     var tr = an.tracks[IDS[i]], bone = r.bones[i];
@@ -496,6 +496,8 @@ Animator.prototype.update = function (r, name, loop, dt) {
       if (!i && s === 8) va.set((d[a + 7] + (d[b + 7] - d[a + 7]) * u) / 1024, 0, -(d[a + 5] + (d[b + 5] - d[a + 5]) * u) / 1024);
       if (!i) qb.premultiply(ZUP);
     }
+    if (!i && name.indexOf('CLIMB_') === 0) va.x = 0;      /* подъём делает сама игра */
+    if (!i && name === 'GunCrouchFwd') va.x -= .57;         /* высота приседа из WEAPON_crouch */
     bone.quaternion.copy(this.q[i]).slerp(qb, this.fade);
     if (!i) bone.position.copy(this.p).lerp(va, this.fade);
   }
@@ -512,9 +514,70 @@ function punch() {
 }
 punchBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); punch(); });
 addEventListener('keydown', function (e) { if (e.code === 'KeyF') punch(); });
+/* ---------- присесть ---------- */
+var crouch = false;
+function toggleCrouch() { if (air || climb) return; crouch = !crouch; }
+addEventListener('keydown', function (e) { if (e.code === 'KeyC' && !e.repeat && document.body.className.indexOf('typing') < 0) toggleCrouch(); });
+
+/* ---------- забраться на поверхность (0.9–2.5 м) ---------- */
+var climb = null, CLIMB = ['CLIMB_jump', 'CLIMB_Pull', 'CLIMB_Stand', 'CLIMB_Stand_finish'];
+function topAt(x, z, y) {
+  var best = -Infinity;
+  ray.origin.set(x, y + 2.6, z); ray.direction.set(0, -1, 0);
+  near(x, z, x, z).forEach(function (i) {
+    if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > best) best = hit.y;
+  });
+  return best;
+}
+function tryClimb() {
+  if (!ANIMS) return false;
+  var dx = -Math.sin(face), dz = -Math.cos(face);
+  for (var d = .6; d < 1.3; d += .3) {
+    var h = topAt(pos.x + dx * d, pos.z + dz * d, pos.y);
+    if (h - pos.y < .9 || h - pos.y > 2.5) continue;
+    var e = Math.abs(topAt(pos.x + dx * (d + .35), pos.z + dz * (d + .35), h - 2.3) - h) < .3 ? d + .35 : d;
+    climb = { i: 0, t: 0, y: pos.y, top: h, x: pos.x, z: pos.z, ex: pos.x + dx * e, ez: pos.z + dz * e };
+    hitT = -1; return true;
+  }
+  return false;
+}
+function updateClimb(dt) {
+  var name = CLIMB[climb.i], dur = ANIMS[name].dur;
+  climb.t += dt;
+  var k = smooth(0, 1, climb.t / dur);
+  if (climb.i === 1) pos.y = climb.y + (climb.top - climb.y) * k;
+  if (climb.i === 2) { pos.x = climb.x + (climb.ex - climb.x) * k; pos.z = climb.z + (climb.ez - climb.z) * k; }
+  anim.update(rig, name, false, dt);
+  if (climb.t >= dur) { climb.t = 0; if (++climb.i === CLIMB.length) climb = null; }
+}
+
+/* ---------- получение удара (второй персонаж) ---------- */
+var botHit = null, botT = 0, struck = false;
+function strike() {
+  var dx = bot.position.x - pos.x, dz = bot.position.z - pos.z, d = Math.hypot(dx, dz) || 1;
+  if (!botPlaced || botHit === 'KO_shot_front' || botHit === 'getup' || d > 1.5 || Math.abs(bot.position.y - pos.y) > 1 || -(dx * Math.sin(face) + dz * Math.cos(face)) / d < .4) return;
+  botHp = Math.max(0, botHp - 10 - 5 * hitNo);
+  var r = bot.rotation.y, front = (dx * Math.sin(r) + dz * Math.cos(r)) / d, side = (dx * Math.cos(r) - dz * Math.sin(r)) / d;
+  botT = 0; botAnim.name = null;
+  botHit = botHp <= 0 ? 'KO_shot_front' : Math.abs(front) >= Math.abs(side) ? (front > 0 ? 'HIT_front' : 'HIT_back') : (side > 0 ? 'HIT_L' : 'HIT_R');
+}
+function updateBot(dt) {
+  var idle = SET[gender === 'male' ? 'female' : 'male'].idle;
+  if (botHit && ANIMS) {
+    botT += dt;
+    if (botT >= ANIMS[botHit].dur) {
+      if (botHit === 'KO_shot_front') botHit = 'getup';
+      else { if (botHit === 'getup') botHp = 100; botHit = null; }
+      botT = 0;
+    }
+  }
+  botAnim.update(botRig, botHit || idle, !botHit, dt);
+}
+
 function updateChar(dt, move) {                        /* move: 'idle', 'walk', 'run' или 'sprint' */
   if (!rig || !ANIMS) return;
   var name, loop = true;
+  if (climb) { updateClimb(dt); return; }
   if (air) {
     airT = wasAir ? airT + dt : 0; wasAir = true; landT = 0; hitT = -1;
     var launching = airT < ANIMS.JUMP_launch.dur && vy > 0;
@@ -524,9 +587,10 @@ function updateChar(dt, move) {                        /* move: 'idle', 'walk', 
     landT = move === 'idle' ? Math.max(0, landT - dt) : 0;
     if (hitT >= 0) {
       name = COMBO[hitNo]; loop = false; hitT += dt;
+      if (hitT < ANIMS[name].dur * .35) struck = false; else if (!struck) { struck = true; strike(); }
       if (hitT >= ANIMS[name].dur) { hitT = -1; hitEnd = Date.now(); }
     } else if (landT > 0) { name = 'JUMP_land'; loop = false; }
-    else name = SET[gender][move];
+    else name = crouch ? (move === 'idle' ? 'WEAPON_crouch' : 'GunCrouchFwd') : SET[gender][move];
   }
   anim.update(rig, name, loop, dt);
 }
@@ -549,6 +613,7 @@ addEventListener('pointerdown', function (e) {
   if (e.target.closest && e.target.closest('.btn')) return;
   if (joyId === null && e.clientX < innerWidth * .5) {   /* левая половина: джойстик под пальцем */
     joyId = e.pointerId; joy.style.display = 'block';
+    press = { at: Date.now(), x: e.clientX, y: e.clientY };
     joy.style.left = e.clientX - joy.offsetWidth / 2 + 'px'; joy.style.top = e.clientY - joy.offsetHeight / 2 + 'px';
     moveJoy(e);
   }
@@ -566,7 +631,15 @@ addEventListener('pointermove', function (e) {
     yaw -= (e.clientX - c.x) * .006; pitch = Math.max(-.25, Math.min(1.4, pitch + (e.clientY - c.y) * .005)); c.x = e.clientX; c.y = e.clientY;
   }
 });
-function up(e) { if (e.pointerId === joyId) resetJoy(); delete cams[e.pointerId]; }
+/* двойное касание джойстика: сесть или встать */
+var press = null, lastTap = null;
+function joyTap(e) {
+  if (!press || e.type !== 'pointerup' || Date.now() - press.at > 250 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 20) { press = lastTap = null; return; }
+  if (lastTap && press.at - lastTap.at < 350 && Math.hypot(press.x - lastTap.x, press.y - lastTap.y) < 90) { toggleCrouch(); lastTap = null; }
+  else lastTap = { at: Date.now(), x: press.x, y: press.y };
+  press = null;
+}
+function up(e) { if (e.pointerId === joyId) { joyTap(e); resetJoy(); } delete cams[e.pointerId]; }
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('wheel', function (e) { dist *= 1 + e.deltaY * .001; clampDist(); }, { passive: true });
 addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -580,7 +653,11 @@ var clock = new THREE.Clock();
 
 /* ---------- прыжок ---------- */
 var vy = 0, air = false;
-function jump() { if (!air && mapReady) { air = true; vy = 5.8; } }
+function jump() {
+  if (air || climb || !mapReady) return;
+  if (crouch) { toggleCrouch(); return; }
+  if (!tryClimb()) { air = true; vy = 5.8; }
+}
 addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
 
 /* одна кнопка: короткое нажатие — прыжок, удержание + джойстик — бег */
@@ -635,18 +712,18 @@ function tick() {
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
   var m = Math.min(1, Math.hypot(ix, iy)), move = 'idle';
-  if (m > .05 && hitT < 0) {
+  if (m > .05 && hitT < 0 && !climb) {
     var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    move = keys.shift || running ? 'sprint' : m > .6 ? 'run' : 'walk';
-    var sp = speedOf(SET[gender][move], 5) * dt,      /* скорость из самой анимации */
+    move = crouch ? 'walk' : keys.shift || running ? 'sprint' : m > .6 ? 'run' : 'walk';
+    var sp = (crouch ? speedOf('GunCrouchFwd', 3) : speedOf(SET[gender][move], 5)) * dt,      /* скорость из самой анимации */
         dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
     var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
     face = Math.atan2(-dx, -dz);
   }
   if (mapReady) {
     var ground = floorAt(pos.x, pos.z, pos.y);
-    if (!air && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
-    if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
+    if (!air && !climb && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
+    if (climb) { /* высоту ведёт подъём */ } else if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
     else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
   }
   holder.position.set(pos.x, pos.y, pos.z);
@@ -677,7 +754,7 @@ bot.position.set(-9.5, 0, -24); bot.rotation.y = 0;
 })();
 function drawBot(dt) {
   if (!botReady || !mapReady) return;
-  botAnim.update(botRig, SET[gender === 'male' ? 'female' : 'male'].idle, true, dt);
+  updateBot(dt);
   if (!botPlaced) { bot.position.y = floorAt(bot.position.x, bot.position.z, pos.y); botPlaced = bot.visible = true; }
   camera.updateMatrixWorld();
   tagPos.set(bot.position.x, bot.position.y + 2.05, bot.position.z);
