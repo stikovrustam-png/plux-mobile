@@ -345,6 +345,16 @@ makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false)
 function inField(x, z) { return FIELDS.some(function (F) { return x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1 && x !== -69.37 && x !== 69.37; }); }
 function fieldY(x, z) { var F = FIELDS.filter(function (q) { return x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1; })[0];
   return F ? F.y(x, z) : .022; }
+/* трава чуть ниже земли вокзала: закрывает щели между вокзалом, дорогой и полями */
+(function () {
+  var g = new THREE.PlaneGeometry(139, 137.5); g.rotateX(-Math.PI / 2); g.translate(0, -.05, .5);
+  var p = g.attributes.position, uv = g.attributes.uv;
+  for (var i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .202, p.getZ(i) * .202);
+  var t = new THREE.TextureLoader().load('vokzal/8027fba0.webp');
+  t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9 })));
+})();
+
 /* ---------- забор между концом дороги и полем (модель zabor_008) ---------- */
 var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
 fetch('zabor/model.json').then(function (r) { return r.json(); }).then(function (m) {
