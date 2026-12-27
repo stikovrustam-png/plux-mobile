@@ -356,16 +356,18 @@ function fieldY(x, z) { var F = FIELDS.filter(function (q) { return x >= q.x0 &&
 })();
 
 /* ---------- заправка fuel_01: справа от дороги, 12 м от асфальта и 10 м от его конца ---------- */
-fetch('fuel/model.json').then(function (r) { return r.json(); }).then(function (m) {
-  var cx = 159.37 - 10 - 14.3, cz = -67.75 + 12 + 4.93, loader = new THREE.TextureLoader();
+function addBuilding(dir, ext, cx, cz, lift) {
+fetch(dir + '/model.json').then(function (r) { return r.json(); }).then(function (m) {
+  var loader = new THREE.TextureLoader();
   m.groups.forEach(function (gr) {
     var mat = new THREE.MeshBasicMaterial({ color: 0xc9c9c9, side: THREE.DoubleSide });
     if (gr.tex) {
-      var t = loader.load('fuel/' + gr.tex + '.png'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-      mat.map = t; mat.alphaTest = .2;
+      var t = loader.load(dir + '/' + gr.tex + ext); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+      mat.map = t;
+      if (gr.tex.indexOf('phglass') === 0) { mat.transparent = true; mat.depthWrite = false; } else mat.alphaTest = .2;
     } else mat.color.setHex(0x8a8a8a);
     var P = [], UV = [];
-    gr.i.forEach(function (i) { P.push(cx + m.p[i * 3], m.p[i * 3 + 2] + 3.572, cz - m.p[i * 3 + 1]); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
+    gr.i.forEach(function (i) { P.push(cx + m.p[i * 3], m.p[i * 3 + 2] + lift, cz - m.p[i * 3 + 1]); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
@@ -378,6 +380,10 @@ fetch('fuel/model.json').then(function (r) { return r.json(); }).then(function (
     }
   });
 });
+}
+addBuilding('fuel', '.png', 159.37 - 10 - 14.3, -67.75 + 12 + 4.93, 3.572);
+/* пятиэтажка напротив заправки: балконы к дороге, подъезды в поле */
+addBuilding('house', '.webp', 135.07, -19.2, .057);
 
 /* ---------- забор между концом дороги и полем (модель zabor_008) ---------- */
 var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
