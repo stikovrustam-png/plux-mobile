@@ -1,94 +1,736 @@
 {
- "version": 1,
+ "version": "9199c0cd6879b638c64839689631038d",
  "base": "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/",
  "files": [
   {
-   "path": "skin10/2.webp",
-   "size": 3756
+   "path": "anim/ped.ifp",
+   "size": 3529684,
+   "md5": "6c6817a65c208d73e8eb3abe18e6e9ff"
   },
   {
-   "path": "skin10/24hjeans.webp",
-   "size": 13142
+   "path": "data/timecyc.dat",
+   "size": 38517,
+   "md5": "c6972bb08d5814e2bb72c40c3c498a40"
   },
   {
-   "path": "skin10/3.webp",
-   "size": 1166
+   "path": "models/buildings/bolnica.bin",
+   "size": 550551,
+   "md5": "825c3bde51a4b676ea4e384e9764f5f8"
   },
   {
-   "path": "skin10/4.webp",
-   "size": 706
+   "path": "models/buildings/bolnica/494DFC00.webp",
+   "size": 1546,
+   "md5": "585b6ef06b3e6acda9f4009bd7a0de99"
   },
   {
-   "path": "skin10/5.webp",
-   "size": 1240
+   "path": "models/buildings/bolnica/494DFF60.webp",
+   "size": 9290,
+   "md5": "a038979930de139ba08a11a3b7687a50"
   },
   {
-   "path": "skin10/depan.webp",
-   "size": 5010
+   "path": "models/buildings/bolnica/4951BE00.webp",
+   "size": 3866,
+   "md5": "0239c001814dcd3272d0f8b04a8cd292"
   },
   {
-   "path": "skin10/dredi.webp",
-   "size": 276
+   "path": "models/buildings/bolnica/4951C160.webp",
+   "size": 9504,
+   "md5": "7a9e37883e1d2ac18dbb89ffaaa981e0"
   },
   {
-   "path": "skin10/kaydenface.webp",
-   "size": 1874
+   "path": "models/buildings/bolnica/4951C2A0.webp",
+   "size": 2670,
+   "md5": "0e8de6518e01608a3cc5037fe915077a"
   },
   {
-   "path": "skin10/model.bin",
-   "size": 953838
+   "path": "models/buildings/bolnica/4951CBE0.webp",
+   "size": 29204,
+   "md5": "9bccc4984831b991270e30238bf851b7"
   },
   {
-   "path": "skin10/model.json",
-   "size": 10268
+   "path": "models/buildings/bolnica/4951D1A0.webp",
+   "size": 11312,
+   "md5": "33abc992844d2f4126b40a5a2b95b9c3"
   },
   {
-   "path": "skin10/neckcross.webp",
-   "size": 1564
+   "path": "models/buildings/bolnica/4951D2C0.webp",
+   "size": 5650,
+   "md5": "401836fef183c95ba60627985f0db8f8"
   },
   {
-   "path": "skin10/one.webp",
-   "size": 4116
+   "path": "models/buildings/bolnica/4951D9C0.webp",
+   "size": 3392,
+   "md5": "cdb23a7c23968a2b33245f56fa59984c"
   },
   {
-   "path": "skin10/sefatuh.webp",
-   "size": 3502
+   "path": "models/buildings/bolnica/4951DAE0.webp",
+   "size": 10872,
+   "md5": "64270537a384b95f034432bdf6cc1940"
   },
   {
-   "path": "skin10/tex_0026_0.webp",
-   "size": 2034
+   "path": "models/buildings/bolnica/4951DD20.webp",
+   "size": 40602,
+   "md5": "9c89a0ec3e0af5e984c73d1279caa1f9"
   },
   {
-   "path": "skin40564/cros.webp",
-   "size": 6906
+   "path": "models/buildings/bolnica/4951E540.webp",
+   "size": 4252,
+   "md5": "1dab398d736878101374617dd9b4ff49"
   },
   {
-   "path": "skin40564/hair_diff.webp",
-   "size": 1570
+   "path": "models/buildings/bolnica/506FA0E0.webp",
+   "size": 16116,
+   "md5": "be3d76c57155f540203221d4a0fa7de6"
   },
   {
-   "path": "skin40564/head.webp",
-   "size": 7190
+   "path": "models/buildings/bolnica/506FB920.webp",
+   "size": 6260,
+   "md5": "17d62cc940f1eb2f8104672f0fec0fea"
   },
   {
-   "path": "skin40564/lowr_diff_001_c_uni.webp",
-   "size": 5378
+   "path": "models/buildings/bolnica/506FBCA0.webp",
+   "size": 15500,
+   "md5": "25728d01f772142d1ba1ad1196a628ea"
   },
   {
-   "path": "skin40564/model.bin",
-   "size": 567069
+   "path": "models/buildings/bolnica/506FCA80.webp",
+   "size": 25284,
+   "md5": "907ea9f093c424a8f3a5ad8d6230b049"
   },
   {
-   "path": "skin40564/model.json",
-   "size": 9728
+   "path": "models/buildings/fuel/000001b2ee300d38.png",
+   "size": 27132,
+   "md5": "cbe0cbf529c0a68f217a65a5b21d8612"
   },
   {
-   "path": "skin40564/mom_face_base.webp",
-   "size": 3894
+   "path": "models/buildings/fuel/000001b2ee301cf8.png",
+   "size": 88562,
+   "md5": "cc8eb94ae46c504628ec63d80cf01776"
   },
   {
-   "path": "skin40564/up.webp",
-   "size": 2592
+   "path": "models/buildings/fuel/000001b2ee3046f8.png",
+   "size": 41456,
+   "md5": "c545faa67851bec5e11518c77427265a"
+  },
+  {
+   "path": "models/buildings/fuel/000001b2ee3056b8.png",
+   "size": 1557,
+   "md5": "2cbdc8c98dfb260ed8a23dcffe72aa49"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa0978.png",
+   "size": 416366,
+   "md5": "679dd0038305719c33e6ebff03badd80"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa38b8.png",
+   "size": 1664,
+   "md5": "438a8d39b7a9636366da6b4b10dee558"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa5ff8.png",
+   "size": 132677,
+   "md5": "3630ed620980d5328a3e4eda5174a564"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa74f8.png",
+   "size": 9681,
+   "md5": "55c0cd222c0711cc2cb5a6f7136fe712"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa77b8.png",
+   "size": 501960,
+   "md5": "f8e84ea46e64eca614ff734db753ed98"
+  },
+  {
+   "path": "models/buildings/fuel/000001b30aaa7f78.png",
+   "size": 453946,
+   "md5": "1ce59a3bcbadca1a5e02b054f3824cb8"
+  },
+  {
+   "path": "models/buildings/fuel/000001b33eb0dc78.png",
+   "size": 89034,
+   "md5": "4d9c065e51d8a9ddf40117c7dd5717f6"
+  },
+  {
+   "path": "models/buildings/fuel/000001b48b657778.png",
+   "size": 67507,
+   "md5": "c822b9369d32c7cb73855b10ce9c4dda"
+  },
+  {
+   "path": "models/buildings/fuel/model.json",
+   "size": 3022825,
+   "md5": "80798999bc87cf3d79ec665e1a70b1f2"
+  },
+  {
+   "path": "models/buildings/house/model.json",
+   "size": 5714561,
+   "md5": "0e63acc59c98e1890d4d4cd630f1a9e2"
+  },
+  {
+   "path": "models/buildings/house/pao00.webp",
+   "size": 30632,
+   "md5": "a33bca3515f533dd2d3de1c838623485"
+  },
+  {
+   "path": "models/buildings/house/pao01.webp",
+   "size": 42554,
+   "md5": "c7e291189573e4cc3bda88297f46e9f7"
+  },
+  {
+   "path": "models/buildings/house/pao02.webp",
+   "size": 63862,
+   "md5": "8361f8842a7166a7131286ae9a4ed617"
+  },
+  {
+   "path": "models/buildings/house/pao03.webp",
+   "size": 61252,
+   "md5": "835118bdaf63c1caa46db3f366718522"
+  },
+  {
+   "path": "models/buildings/house/pao04.webp",
+   "size": 57560,
+   "md5": "d9f89c3ee0adff2752c9e9cb4368b713"
+  },
+  {
+   "path": "models/buildings/house/pao05.webp",
+   "size": 39332,
+   "md5": "58f0a166b784489bb9c93d780aa18412"
+  },
+  {
+   "path": "models/buildings/house/pao06.webp",
+   "size": 35222,
+   "md5": "edb927c86b81b8018a56f27323050ade"
+  },
+  {
+   "path": "models/buildings/house/pao07.webp",
+   "size": 26980,
+   "md5": "5923a4bfc1f4b0dd2e03e99dc3948e92"
+  },
+  {
+   "path": "models/buildings/house/pao08.webp",
+   "size": 23140,
+   "md5": "99ee4be3fd1720a823be842cc3e84970"
+  },
+  {
+   "path": "models/buildings/house/pao09.webp",
+   "size": 23218,
+   "md5": "e839772051a353d73ec0ddf26fc5c2f7"
+  },
+  {
+   "path": "models/buildings/house/pao10.webp",
+   "size": 43026,
+   "md5": "06ea17276424feeda56302f58de19d3a"
+  },
+  {
+   "path": "models/buildings/house/pao11.webp",
+   "size": 44830,
+   "md5": "258a6360fbe68e7613ea96ba1d10dc52"
+  },
+  {
+   "path": "models/buildings/house/pao12.webp",
+   "size": 33230,
+   "md5": "d3930316ca79cc076d8d40c8a37cf502"
+  },
+  {
+   "path": "models/buildings/house/pao13.webp",
+   "size": 50960,
+   "md5": "1a55278ae1c58cdf11f22ba7f022f618"
+  },
+  {
+   "path": "models/buildings/house/pao14.webp",
+   "size": 34160,
+   "md5": "c75874853bd4299f423db2eb9210aa1f"
+  },
+  {
+   "path": "models/buildings/house/pao15.webp",
+   "size": 46100,
+   "md5": "7f490bdb389f4c549c8b19108a8fa411"
+  },
+  {
+   "path": "models/buildings/house/pao16.webp",
+   "size": 54374,
+   "md5": "cb6dcb027e5736ceaba75bee29265e10"
+  },
+  {
+   "path": "models/buildings/house/pao17.webp",
+   "size": 30114,
+   "md5": "e843bc1a4b437c5eb3f9fbbba8a6fd9d"
+  },
+  {
+   "path": "models/buildings/house/pao18.webp",
+   "size": 50038,
+   "md5": "a2342bdeb70a3c084487fe8d722bb851"
+  },
+  {
+   "path": "models/buildings/house/pao19.webp",
+   "size": 50624,
+   "md5": "a29c82d624eccb350a5089d1773a044c"
+  },
+  {
+   "path": "models/buildings/house/pao20.webp",
+   "size": 63848,
+   "md5": "4bad9e773f596ed2c7c69235de64e82e"
+  },
+  {
+   "path": "models/buildings/house/pao21.webp",
+   "size": 61342,
+   "md5": "025cba5284ff44740b391ada3ff9c2cc"
+  },
+  {
+   "path": "models/buildings/house/pao22.webp",
+   "size": 40490,
+   "md5": "088c4b14cfb0273d34d17e473108a5b0"
+  },
+  {
+   "path": "models/buildings/house/pao23.webp",
+   "size": 24956,
+   "md5": "7d2d7c08698406bdfed2ab789bdd4c57"
+  },
+  {
+   "path": "models/buildings/house/pao24.webp",
+   "size": 24744,
+   "md5": "0d6d8487448755b73f0f0eb09379880b"
+  },
+  {
+   "path": "models/buildings/house/pao25.webp",
+   "size": 25280,
+   "md5": "663ebc69395a9198858ab689da068dc9"
+  },
+  {
+   "path": "models/buildings/house/pao26.webp",
+   "size": 24746,
+   "md5": "114e7bfa74b661399e1b64ef4785a545"
+  },
+  {
+   "path": "models/buildings/house/pao27.webp",
+   "size": 25260,
+   "md5": "96767d0bb3ce5e8cc08056900f64bfd5"
+  },
+  {
+   "path": "models/buildings/house/pao28.webp",
+   "size": 4220,
+   "md5": "811d7327b0e480abd005b3da0023b4fe"
+  },
+  {
+   "path": "models/buildings/house/ph08.webp",
+   "size": 40000,
+   "md5": "5adf6686e9b2df6f68179746904741b3"
+  },
+  {
+   "path": "models/buildings/house/phglassb.webp",
+   "size": 144,
+   "md5": "9390b4e362a643a81be6dc7944d7fd8d"
+  },
+  {
+   "path": "models/buildings/house/phglassw.webp",
+   "size": 138,
+   "md5": "8dd6522b6eca929b660268badd59bc2a"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0c94a0.webp",
+   "size": 2044,
+   "md5": "11c23e6665dd18eea39b1508990ba424"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0d5360.webp",
+   "size": 13950,
+   "md5": "d9339fd7e8043381373e0166d4b20698"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0d8520.webp",
+   "size": 3026,
+   "md5": "48505a0ddb83aa326b67e8e23fa13e32"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0d8760.webp",
+   "size": 14456,
+   "md5": "8bacb88843bd10f5011c8451b18e8ee8"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0dafe0.webp",
+   "size": 2622,
+   "md5": "7b47abe01d5a5df41b436d878bdd99d3"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0db100.webp",
+   "size": 21862,
+   "md5": "732a9af180af9999e7084b11efc40d5e"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0db360.webp",
+   "size": 6746,
+   "md5": "d0eb68b8aa171f79b9df70a9fb4c8bac"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0db800.webp",
+   "size": 1328,
+   "md5": "ccb8cc1a51956bea0462e75677b25302"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0dc000.webp",
+   "size": 6040,
+   "md5": "d5e0c5ce2b15e6575258f637f9ba5c83"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0dc820.webp",
+   "size": 622,
+   "md5": "c8c60f1b5b2e20c6f931e7ba7255df1c"
+  },
+  {
+   "path": "models/buildings/vokzal/5b0dccc0.webp",
+   "size": 11914,
+   "md5": "a7f21f13f5444e1515cc1b3b575e61af"
+  },
+  {
+   "path": "models/buildings/vokzal/8025f480.webp",
+   "size": 12882,
+   "md5": "c2c147d194e75313611582529556632b"
+  },
+  {
+   "path": "models/buildings/vokzal/8025f920.webp",
+   "size": 19892,
+   "md5": "76dca01e3285e9469f7fe1a8f6bd2ae4"
+  },
+  {
+   "path": "models/buildings/vokzal/8025fc80.webp",
+   "size": 9888,
+   "md5": "e023723385ef3b73e112ba6ac30e12cf"
+  },
+  {
+   "path": "models/buildings/vokzal/802623e0.webp",
+   "size": 13950,
+   "md5": "d9339fd7e8043381373e0166d4b20698"
+  },
+  {
+   "path": "models/buildings/vokzal/80262d20.webp",
+   "size": 14528,
+   "md5": "bc5ee947d7649d9ba2eaa77892959540"
+  },
+  {
+   "path": "models/buildings/vokzal/80267280.webp",
+   "size": 2636,
+   "md5": "cc27af0941fafd2d1ae5f49cd025b74b"
+  },
+  {
+   "path": "models/buildings/vokzal/8026c120.webp",
+   "size": 7536,
+   "md5": "2613ffd7fe97beb53261e28a7ba70567"
+  },
+  {
+   "path": "models/buildings/vokzal/8026c5c0.webp",
+   "size": 6230,
+   "md5": "c2a0046af99ef564c29a42f7d4310c94"
+  },
+  {
+   "path": "models/buildings/vokzal/8027fba0.webp",
+   "size": 105308,
+   "md5": "3da633e579651bc0f26ec184b1999a09"
+  },
+  {
+   "path": "models/buildings/vokzal/8b881220.webp",
+   "size": 3082,
+   "md5": "78666d2db472dfbc7ac3d452a8a86408"
+  },
+  {
+   "path": "models/buildings/vokzal/8b882380.webp",
+   "size": 10208,
+   "md5": "76a9ecf04361b070c4788de722b371f5"
+  },
+  {
+   "path": "models/buildings/vokzal/8b882ba0.webp",
+   "size": 6160,
+   "md5": "91af7c1fa466858331a2f39f349f5afc"
+  },
+  {
+   "path": "models/buildings/vokzal/8b8833a0.webp",
+   "size": 6730,
+   "md5": "8d8f17a7ecc6a7a43d504072a4cd6a86"
+  },
+  {
+   "path": "models/buildings/vokzal/8b8834e0.webp",
+   "size": 14414,
+   "md5": "3de20e32d384d19a6283e156c118e3a6"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88b520.webp",
+   "size": 49234,
+   "md5": "388a5471a60d73fd8eda64e640ac4025"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88cea0.webp",
+   "size": 2966,
+   "md5": "ff74c7167c0fd66118b25ccb03193ccf"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88d0e0.webp",
+   "size": 15026,
+   "md5": "0e55833971b3443c11d927f347e8e49d"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88d460.webp",
+   "size": 1070,
+   "md5": "623eb4990f240a2418059e4e01aa3668"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88dec0.webp",
+   "size": 26776,
+   "md5": "972b62205acd65d38d05405850501549"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e120.webp",
+   "size": 40538,
+   "md5": "af5a5e11579e4281a12f304cd1c213cd"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e240.webp",
+   "size": 3120,
+   "md5": "8f1ffe3dd6d7a4945df6d2314d36994b"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e4a0.webp",
+   "size": 178,
+   "md5": "5c0cefde8f9eee39bea6ac5f7c5ac9c2"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e5c0.webp",
+   "size": 33840,
+   "md5": "ce27a9e27144c837d0e17782f4a9b9e3"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e6e0.webp",
+   "size": 26670,
+   "md5": "48ea907c8b4d8af2a486104270e91789"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e800.webp",
+   "size": 15738,
+   "md5": "f3121e2f68eb28ecd6ee5129115521cb"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88e940.webp",
+   "size": 34536,
+   "md5": "2a8412a25e876d24bf0e29d8026e7620"
+  },
+  {
+   "path": "models/buildings/vokzal/8b88eb80.webp",
+   "size": 65366,
+   "md5": "5563bc41e9fbdb84cbe371a49c4c46a7"
+  },
+  {
+   "path": "models/buildings/vokzal/8b890500.webp",
+   "size": 82036,
+   "md5": "d81d1420b7be0684600e51eef81fe3d9"
+  },
+  {
+   "path": "models/buildings/vokzal/8b896040.webp",
+   "size": 2108,
+   "md5": "43a6aee50fa8508bf07cfb27c8ea640e"
+  },
+  {
+   "path": "models/buildings/vokzal/8b8ab8e0.webp",
+   "size": 21352,
+   "md5": "6d589d32fffbc7a9afa9b2e8631719e3"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98c600.webp",
+   "size": 34396,
+   "md5": "3f2706578910024cb4c8d4d11896123c"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98ce20.webp",
+   "size": 6558,
+   "md5": "e7c3000679af26a9d10dac4922e5dbb4"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98d1a0.webp",
+   "size": 28728,
+   "md5": "1ebe8b5ca774c11a738a41e22c481757"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98d3e0.webp",
+   "size": 124846,
+   "md5": "4ce2efcf0ef04d94ee2082b1a6fa2064"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98dc00.webp",
+   "size": 70516,
+   "md5": "27ab8671cb6f2c54e5a822810f6046f9"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98dd20.webp",
+   "size": 62132,
+   "md5": "377367a0edf08ea66901e4d54db852b5"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98e1c0.webp",
+   "size": 16210,
+   "md5": "645aa49c950e11322ab0183c1eba2a7a"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98e300.webp",
+   "size": 119884,
+   "md5": "f6699ac5b2c0a97410d2606af40a246a"
+  },
+  {
+   "path": "models/buildings/vokzal/9b98e420.webp",
+   "size": 26974,
+   "md5": "2e1dddc4fef0c24ec542d4bbf6625eec"
+  },
+  {
+   "path": "models/buildings/vokzal/9b991820.webp",
+   "size": 3300,
+   "md5": "977741265e1c965ed05294491904333f"
+  },
+  {
+   "path": "models/buildings/vokzal/9b992bc0.webp",
+   "size": 330,
+   "md5": "df9275e8752b882fd35b9d84b35c2905"
+  },
+  {
+   "path": "models/buildings/vokzal/9b992d00.webp",
+   "size": 1222,
+   "md5": "91fe165c3de8a23181fce2fd9cda7628"
+  },
+  {
+   "path": "models/buildings/vokzal/map.webp",
+   "size": 40478,
+   "md5": "5160d4fe73efa4b5058102d2984c23d2"
+  },
+  {
+   "path": "models/buildings/vokzal/model.bin",
+   "size": 1421830,
+   "md5": "f9c5493ab8a439d7f9b730df4b8bfaae"
+  },
+  {
+   "path": "models/buildings/vokzal/model.json",
+   "size": 2862,
+   "md5": "6be5b09b2f4da79cdc7a2907312d2341"
+  },
+  {
+   "path": "models/objects/zabor/0000016753025438.png",
+   "size": 365700,
+   "md5": "73c8de720bda9f41ffcd4619b2b11107"
+  },
+  {
+   "path": "models/objects/zabor/0000016753028378.png",
+   "size": 260423,
+   "md5": "5c7bc9ec3c77048354b82a3e5c3c9a4b"
+  },
+  {
+   "path": "models/objects/zabor/model.json",
+   "size": 165804,
+   "md5": "645331ea88b9f125fda8e455649edd8c"
+  },
+  {
+   "path": "models/skins/skin10/2.webp",
+   "size": 3756,
+   "md5": "cf05a30cea8c8e78c3b43f13391b36a2"
+  },
+  {
+   "path": "models/skins/skin10/24hjeans.webp",
+   "size": 13142,
+   "md5": "0d23ceb2493c15eb6ed293731b1323c1"
+  },
+  {
+   "path": "models/skins/skin10/3.webp",
+   "size": 1166,
+   "md5": "4a0b5516583307641799a8659ec383cf"
+  },
+  {
+   "path": "models/skins/skin10/4.webp",
+   "size": 706,
+   "md5": "3c7bc6ddc82d9ea52b6198436d55853b"
+  },
+  {
+   "path": "models/skins/skin10/5.webp",
+   "size": 1240,
+   "md5": "d11c9ef146d3bbfae58739649e7e664a"
+  },
+  {
+   "path": "models/skins/skin10/depan.webp",
+   "size": 5010,
+   "md5": "259dfd69f155a11e82d4eef12c53f439"
+  },
+  {
+   "path": "models/skins/skin10/dredi.webp",
+   "size": 276,
+   "md5": "2aeef7ddeff9f1eab0c17c1f225ef934"
+  },
+  {
+   "path": "models/skins/skin10/kaydenface.webp",
+   "size": 1874,
+   "md5": "c36fbe45f7384ebf1494aab856a1469c"
+  },
+  {
+   "path": "models/skins/skin10/model.bin",
+   "size": 953838,
+   "md5": "b2817e6bc902a17477f6139061218c38"
+  },
+  {
+   "path": "models/skins/skin10/model.json",
+   "size": 10268,
+   "md5": "ca4b8cf3d4db34c19e4290607fb1545c"
+  },
+  {
+   "path": "models/skins/skin10/neckcross.webp",
+   "size": 1564,
+   "md5": "73e4e59445fca3158468e7d331ba1325"
+  },
+  {
+   "path": "models/skins/skin10/one.webp",
+   "size": 4116,
+   "md5": "075237d7b39f32b02f248027438559ab"
+  },
+  {
+   "path": "models/skins/skin10/sefatuh.webp",
+   "size": 3502,
+   "md5": "1954863b39e7b980b48596c5b97f287d"
+  },
+  {
+   "path": "models/skins/skin10/tex_0026_0.webp",
+   "size": 2034,
+   "md5": "33f1466b1a38b08b7a28026e33ac4126"
+  },
+  {
+   "path": "models/skins/skin40564/cros.webp",
+   "size": 6906,
+   "md5": "a7f15cd57f330fd4b755d7e9fb0e8414"
+  },
+  {
+   "path": "models/skins/skin40564/hair_diff.webp",
+   "size": 1570,
+   "md5": "b51dbe6eb256b6f01cbfcbf56c8031d4"
+  },
+  {
+   "path": "models/skins/skin40564/head.webp",
+   "size": 7190,
+   "md5": "488b96397f1ae52ed5f4ac4182870352"
+  },
+  {
+   "path": "models/skins/skin40564/lowr_diff_001_c_uni.webp",
+   "size": 5378,
+   "md5": "a68b8c43a6971d323a21b88cf0c0ff2e"
+  },
+  {
+   "path": "models/skins/skin40564/model.bin",
+   "size": 567069,
+   "md5": "406835c566ea6b2c50bfc1017e52a58e"
+  },
+  {
+   "path": "models/skins/skin40564/model.json",
+   "size": 9728,
+   "md5": "c12a38719652a612732bba7444ae004f"
+  },
+  {
+   "path": "models/skins/skin40564/mom_face_base.webp",
+   "size": 3894,
+   "md5": "7c6b3fdcdaf6920728083f08b8a3507a"
+  },
+  {
+   "path": "models/skins/skin40564/up.webp",
+   "size": 2592,
+   "md5": "864c13aca61f5436344b74faec5d9637"
   }
  ]
 }

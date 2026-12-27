@@ -73,7 +73,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return loader.shouldInterceptRequest(request.getUrl());
+                WebResourceResponse cached = fromCache(request.getUrl().toString());
+                return cached != null ? cached : loader.shouldInterceptRequest(request.getUrl());
             }
         });
 
@@ -121,7 +122,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isReady() {
-            return prefs.getBoolean("cache_done", false) && cacheRoot().isDirectory();
+            boolean have = prefs.getBoolean("cache_done", false) && cacheRoot().isDirectory();
+            if (!have) return false;
+            try {   // на сервере новая версия файлов: надо докачать
+                String v = new JSONObject(readText(MANIFEST_URL)).getString("version");
+                return v.equals(prefs.getString("cache_version", ""));
+            } catch (Exception e) {
+                return true;   // нет связи: играем с тем, что уже скачано
+            }
         }
 
         @JavascriptInterface
@@ -183,14 +191,22 @@ public class MainActivity extends Activity {
         JSONObject m = new JSONObject(readText(MANIFEST_URL));
         String base = m.getString("base");
         JSONArray files = m.getJSONArray("files");
+        /* качаем только новые и изменённые файлы */
+        java.util.List<JSONObject> need = new java.util.ArrayList<>();
         long total = 0;
-        for (int i = 0; i < files.length(); i++) total += files.getJSONObject(i).getLong("size");
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject f = files.getJSONObject(i);
+            File have = new File(cacheRoot(), f.getString("path"));
+            if (have.isFile() && have.length() == f.getLong("size") && md5(have).equals(f.getString("md5"))) continue;
+            need.add(f);
+            total += f.getLong("size");
+        }
 
         long done = 0, last = 0;
         byte[] buf = new byte[65536];
-        js("onProgress(0," + total + ")");
-        for (int i = 0; i < files.length(); i++) {
-            String path = files.getJSONObject(i).getString("path");
+        js("onProgress(0," + Math.max(total, 1) + ")");
+        for (JSONObject f : need) {
+            String path = f.getString("path");
             HttpURLConnection c = open(base + path);
             try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
                 int n;
@@ -206,9 +222,12 @@ public class MainActivity extends Activity {
             } finally {
                 c.disconnect();
             }
+            if (!md5(new File(cacheRoot(), path)).equals(f.getString("md5")))
+                throw new IOException("Файл скачался с ошибкой, повторите: " + path);
         }
+        total = Math.max(total, 1);
         js("onProgress(" + total + "," + total + ")");
-        prefs.edit().putBoolean("cache_done", true).apply();
+        prefs.edit().putBoolean("cache_done", true).putString("cache_version", m.getString("version")).apply();
         js("onDone()");
     }
 
@@ -235,12 +254,59 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* кэш лежит в Android/data/com.plux.mobile/files/plux_cache: на Android 11+ другие
-       приложения туда не лезут, и папка удаляется вместе с игрой */
+    /* кэш лежит во внутренней памяти приложения (/data/data/com.plux.mobile/files):
+       файловые менеджеры без root туда не попадают, папка удаляется вместе с игрой */
     private File cacheRoot() {
-        File base = getExternalFilesDir(null);
-        if (base == null) base = getFilesDir();   // общая память недоступна
-        return new File(base, FOLDER);
+        dropOldCache();
+        return new File(getFilesDir(), FOLDER);
+    }
+
+    /* прежние версии держали кэш в Android/data, где его видно: убираем */
+    private void dropOldCache() {
+        File ext = getExternalFilesDir(null);
+        if (ext != null) delete(new File(ext, FOLDER));
+    }
+
+    private static void delete(File f) {
+        File[] inside = f.listFiles();
+        if (inside != null) for (File c : inside) delete(c);
+        f.delete();
+    }
+
+    private static String md5(File f) throws Exception {
+        java.security.MessageDigest d = java.security.MessageDigest.getInstance("MD5");
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) d.update(buf, 0, n);
+        }
+        return String.format("%032x", new java.math.BigInteger(1, d.digest()));
+    }
+
+    /* путь, который просит игра -> папка в кэше */
+    private static final String[][] PLACES = {
+            {"ped.ifp", "anim/ped.ifp"}, {"timecyc.dat", "data/timecyc.dat"},
+            {"skin", "models/skins/skin"}, {"vokzal/", "models/buildings/vokzal/"},
+            {"fuel/", "models/buildings/fuel/"}, {"house/", "models/buildings/house/"},
+            {"bolnica", "models/buildings/bolnica"}, {"zabor/", "models/objects/zabor/"}};
+
+    private WebResourceResponse fromCache(String url) {
+        if (!url.startsWith(ASSETS)) return null;
+        String rel = url.substring(ASSETS.length()).split("[?#]")[0];
+        for (String[] p : PLACES) {
+            if (!rel.startsWith(p[0])) continue;
+            try {
+                File root = new File(getFilesDir(), FOLDER);
+                File f = new File(root, p[1] + rel.substring(p[0].length()));
+                if (!f.isFile() || !f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator)) return null;
+                String type = rel.endsWith(".webp") ? "image/webp" : rel.endsWith(".png") ? "image/png"
+                        : rel.endsWith(".json") ? "application/json" : "application/octet-stream";
+                return new WebResourceResponse(type, null, new java.io.FileInputStream(f));
+            } catch (IOException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private OutputStream openOut(String path) throws IOException {
