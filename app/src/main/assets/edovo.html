@@ -902,6 +902,39 @@ function drawVoice() {             /* значок виден только на�
   voice.hidden = voicePos.z > 1 || Math.abs(voicePos.x) > 1 || Math.abs(voicePos.y) > 1;
   voice.style.transform = 'translate(' + (voicePos.x + 1) / 2 * innerWidth + 'px,' + (1 - voicePos.y) / 2 * innerHeight + 'px) translate(-50%,-100%)';
 }
+/* ---------- время суток из timecyc.dat (файл лежит как есть), погода EXTRASUNNY_LA ---------- */
+var CYC = null, CYC_H = [0, 5, 6, 7, 12, 19, 20, 22];
+/* в timecyc нет яркости готовых текстур, поэтому она задана здесь по тем же часам */
+var CYC_LIGHT = [.4, .45, .72, .92, 1, .95, .75, .52];
+function parseCyc(t) {
+  return t.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l.indexOf('//') !== 0; })
+    .slice(0, 8).map(function (l) { return l.split(/\s+/).map(Number); });
+}
+function applyCyc() {
+  if (!CYC) return;
+  var d = new Date(), h = d.getHours() + d.getMinutes() / 60, a = 7;
+  while (a > 0 && CYC_H[a] > h) a--;
+  var b = (a + 1) % 8, u = (h - CYC_H[a]) / ((b ? CYC_H[b] : 24) - CYC_H[a]);
+  function v(i) { return CYC[a][i] + (CYC[b][i] - CYC[a][i]) * u; }
+  function css(i) { return 'rgb(' + Math.round(v(i)) + ',' + Math.round(v(i + 1)) + ',' + Math.round(v(i + 2)) + ')'; }
+  var g = skyTex.image.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, css(9)); gr.addColorStop(.5, css(12)); gr.addColorStop(1, css(12));
+  g.fillStyle = gr; g.fillRect(0, 0, 8, 256); skyTex.needsUpdate = true;
+  scene.fog.color.setRGB(v(12) / 255, v(13) / 255, v(14) / 255);
+  renderer.setClearColor(scene.fog.color);
+  scene.fog.near = v(28); scene.fog.far = Math.max(v(28) + 100, Math.min(v(27), 480));   /* FogSt и FarClp */
+  var k = CYC_LIGHT[a] + (CYC_LIGHT[b] - CYC_LIGHT[a]) * u, night = 1 - k;
+  scene.traverse(function (o) {
+    if (!o.material || o === sky) return;
+    [].concat(o.material).forEach(function (m) {
+      if (!m.color) return;
+      if (!m.userData.base) m.userData.base = m.color.clone();
+      m.color.copy(m.userData.base);
+      m.color.r *= k * (1 - night * .15); m.color.g *= k * (1 - night * .05); m.color.b *= k * (1 + night * .12);
+    });
+  });
+}
+fetch('timecyc.dat').then(function (r) { return r.text(); }).then(function (t) { CYC = parseCyc(t); applyCyc(); setInterval(applyCyc, 1000); }).catch(function (e) { console.error(e); });
 </script>
 </body>
 </html>
