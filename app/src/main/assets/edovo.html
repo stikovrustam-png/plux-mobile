@@ -944,6 +944,40 @@ function applyCyc() {
   });
 }
 fetch('timecyc.dat').then(function (r) { return r.text(); }).then(function (t) { CYC = parseCyc(t); applyCyc(); setInterval(applyCyc, 1000); }).catch(function (e) { console.error(e); });
+/* ---------- главное меню (картинка menu.webp), все пункты пока заглушки ---------- */
+(function () {
+  var css = document.createElement('style');
+  css.textContent = '#menu{position:fixed;inset:0;z-index:50;background:#04123a;overflow:hidden;touch-action:none}#menu[hidden]{display:none}'
+    + '#menu .bg{position:absolute;inset:-20px;background:url(menu.webp) center/cover;filter:blur(14px) brightness(.6)}'
+    + '#menuBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,207.7vh);aspect-ratio:1807/870}'
+    + '#menuBox img{width:100%;height:100%;display:block;pointer-events:none}'
+    + '#menuBox button{position:absolute;padding:0;margin:0;border:0;border-radius:10px;background:transparent;-webkit-tap-highlight-color:transparent}'
+    + '#menuBox button:active{background:rgba(255,255,255,.16)}'
+    + '#menuMsg{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);padding:7px 16px;border-radius:10px;background:rgba(0,10,30,.9);color:#fff;font:700 14px sans-serif-condensed,sans-serif;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}';
+  document.head.appendChild(css);
+  var menu = document.createElement('div'); menu.id = 'menu'; menu.hidden = true;
+  menu.innerHTML = '<div class="bg"></div><div id="menuBox"><img src="menu.webp" alt="Меню"></div><div id="menuMsg"></div>';
+  document.body.appendChild(menu);
+  /* название, x, y, ширина, высота в пикселях макета 1807×870 */
+  var items = [['Ежедневный вход', 76, 31, 351, 70], ['Промокод', 464, 31, 219, 72], ['Призы', 720, 31, 196, 72], ['Задания', 954, 31, 205, 72], ['', 1662, 33, 72, 72],
+    ['Персонаж', 82, 148, 249, 368], ['Семья', 372, 148, 373, 216], ['Организация', 781, 148, 367, 216], ['Жалобы', 1184, 148, 255, 234], ['Репорт', 1482, 148, 248, 235],
+    ['Grand Arena', 370, 385, 779, 140], ['Навигатор', 82, 543, 249, 251], ['Планшет', 370, 545, 244, 249], ['Анимации', 645, 545, 241, 248], ['Настройки', 914, 545, 234, 249],
+    ['Магазин', 1187, 413, 256, 380], ['Инвентарь', 1482, 413, 249, 381]];
+  var box = document.getElementById('menuBox'), msg = document.getElementById('menuMsg'), timer;
+  items.forEach(function (it) {
+    var b = document.createElement('button');
+    b.setAttribute('aria-label', it[0] || 'Закрыть');
+    b.style.cssText = 'left:' + it[1] / 18.07 + '%;top:' + it[2] / 8.7 + '%;width:' + it[3] / 18.07 + '%;height:' + it[4] / 8.7 + '%';
+    b.addEventListener('click', function () {
+      if (!it[0]) { menu.hidden = true; return; }
+      msg.textContent = it[0] + ': в разработке'; msg.style.opacity = 1;
+      clearTimeout(timer); timer = setTimeout(function () { msg.style.opacity = 0; }, 1500);
+    });
+    box.appendChild(b);
+  });
+  ['pointerdown', 'pointermove', 'pointerup'].forEach(function (t) { menu.addEventListener(t, function (e) { e.stopPropagation(); }); });
+  document.getElementById('apps').addEventListener('click', function () { msg.style.opacity = 0; menu.hidden = false; });
+})();
 </script>
 </body>
 </html>
