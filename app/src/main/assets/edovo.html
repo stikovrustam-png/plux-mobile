@@ -338,7 +338,7 @@ FIELD.y = function (x, z) {          /* высота по тем же треуг
 }
 var FIELD2 = { x0: 69.37, x1: 159.37, z0: -67.75, z1: 17.25, step: 1 };     /* справа от дороги, 85 м */
 /* трава только по бокам дороги, по 85 м; за концом асфальта поля нет */
-var FIELD3 = { x0: -70.63, x1: 119.37, z0: ROAD_END - 450, z1: ROAD_END, step: 2, flatTo: 85 };   /* слева 450 м: 85 ровных, дальше бугры */
+var FIELD3 = { x0: -70.63, x1: 159.37, z0: ROAD_END - 450, z1: ROAD_END, step: 2, flatTo: 85 };   /* слева 450 м: 85 ровных, дальше бугры */
 
 var FIELDS = [FIELD, FIELD2, FIELD3];
 makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false);
