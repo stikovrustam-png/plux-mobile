@@ -386,16 +386,17 @@ addBuilding('fuel', '.png', 159.37 - 10 - 14.3, -67.75 + 12 + 4.93, 3.572);
 addBuilding('house', '.webp', 137, -106, .057, -1);
 
 /* ---------- Лыткарино: расстановка из .ipl, начинается за восточным концом дороги ---------- */
-var LYT = { x0: 159.37, x1: 865.4, z0: -282.75, z1: 464.25 };
+var LYT = { x0: 159.37, x1: 895.37, z0: -473.32, z1: 322.68 };
 Promise.all([fetch('lytkarino/map.json').then(function (r) { return r.json(); }),
              fetch('lytkarino/models.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
   var m = res[0], bin = res[1], loader = new THREE.TextureLoader(), mats = {}, geos = {};
   function material(p) {
-    var key = p.t === null ? 'none' : p.t;
+    var key = p.t === null ? 'none' : p.t + '_' + p.a;
     if (mats[key]) return mats[key];
-    var mat = new THREE.MeshBasicMaterial({ color: p.t === null ? 0x8a8a8a : 0xc9c9c9, side: THREE.DoubleSide });
+    /* свет берём из самих моделей (цвета вершин) */
+    var mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
     if (p.t !== null) {
-      var t = loader.load('lytkarino/' + p.t + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+      var t = loader.load(p.t === 'grass' ? 'vokzal/8027fba0.webp' : 'lytkarino/' + p.t + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
       mat.map = t; if (p.a) mat.alphaTest = .4;
     }
     return mats[key] = mat;
@@ -405,12 +406,14 @@ Promise.all([fetch('lytkarino/map.json').then(function (r) { return r.json(); })
       var g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.o, p.n * 3), 3));
       g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.o + p.n * 12, p.n * 2), 2));
+      g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(bin, p.o + p.n * 20, p.n * 4), 4, true));
       g.computeBoundingSphere();
       return { g: g, m: material(p) };
     }));
   }
-  /* оси GTA (z вверх) -> оси игры; точка входа: x=-2671, y=140, высота 10 */
-  var world = new THREE.Matrix4().set(1, 0, 0, LYT.x0 + 2671,  0, 0, 1, -10,  0, -1, 0, 140 - 77.75,  0, 0, 0, 1);
+  /* оси GTA (z вверх) -> оси игры. Въезд: восточная дорога посёлка стыкуется с концом нашего асфальта */
+  var e = m.entry;
+  var world = new THREE.Matrix4().set(-1, 0, 0, LYT.x0 + e[0],  0, 0, 1, -e[2],  0, 1, 0, -e[1] - 77.75,  0, 0, 0, 1);
   m.inst.forEach(function (it) {
     var q = new THREE.Quaternion(-it[4], -it[5], -it[6], it[7]).normalize();
     var mx = new THREE.Matrix4().compose(new THREE.Vector3(it[1], it[2], it[3]), q, new THREE.Vector3(1, 1, 1)).premultiply(world);

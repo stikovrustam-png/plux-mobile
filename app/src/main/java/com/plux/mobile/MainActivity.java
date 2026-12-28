@@ -202,28 +202,41 @@ public class MainActivity extends Activity {
             total += f.getLong("size");
         }
 
-        long done = 0, last = 0;
-        byte[] buf = new byte[65536];
+        /* качаем в 8 потоков: мелких файлов много, так скорость упирается в интернет */
+        final long all = total;
+        final java.util.concurrent.atomic.AtomicLong done = new java.util.concurrent.atomic.AtomicLong();
         js("onProgress(0," + Math.max(total, 1) + ")");
-        for (JSONObject f : need) {
-            String path = f.getString("path");
-            HttpURLConnection c = open(base + path);
-            try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    done += n;
-                    long now = System.currentTimeMillis();
-                    if (now - last > 100) {
-                        last = now;
-                        js("onProgress(" + done + "," + total + ")");
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            java.util.List<java.util.concurrent.Future<?>> tasks = new java.util.ArrayList<>();
+            for (final JSONObject f : need) {
+                final String path = f.getString("path"), sum = f.getString("md5");
+                tasks.add(pool.submit(() -> {
+                    byte[] buf = new byte[65536];
+                    HttpURLConnection c = open(base + path);
+                    try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                            done.addAndGet(n);
+                        }
+                    } finally {
+                        c.disconnect();
                     }
-                }
-            } finally {
-                c.disconnect();
+                    if (!md5(new File(cacheRoot(), path)).equals(sum))
+                        throw new IOException("Файл скачался с ошибкой, повторите: " + path);
+                    return null;
+                }));
             }
-            if (!md5(new File(cacheRoot(), path)).equals(f.getString("md5")))
-                throw new IOException("Файл скачался с ошибкой, повторите: " + path);
+            for (java.util.concurrent.Future<?> task : tasks) {
+                while (!task.isDone()) {
+                    js("onProgress(" + done.get() + "," + all + ")");
+                    Thread.sleep(100);
+                }
+                task.get();
+            }
+        } finally {
+            pool.shutdownNow();
         }
         total = Math.max(total, 1);
         js("onProgress(" + total + "," + total + ")");
@@ -315,7 +328,7 @@ public class MainActivity extends Activity {
         if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
             throw new IOException("Неверный путь файла");
         File dir = f.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Не удалось создать папку кэша");
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("Не удалось создать папку кэша");
         return new FileOutputStream(f);
     }
 
