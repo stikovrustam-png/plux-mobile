@@ -414,11 +414,16 @@ Promise.all([fetch('lytkarino/map.json').then(function (r) { return r.json(); })
   /* оси GTA (z вверх) -> оси игры. Въезд: восточная дорога посёлка стыкуется с концом нашего асфальта */
   var e = m.entry;
   var world = new THREE.Matrix4().set(-1, 0, 0, LYT.x0 + e[0],  0, 0, 1, -e[2],  0, 1, 0, -e[1] - 77.75,  0, 0, 0, 1);
+  var far = [], c = new THREE.Vector3();          /* то, что дальше тумана, не рисуем */
+  setInterval(function () {
+    var limit = Math.min(scene.fog.far, 320);
+    far.forEach(function (o) { c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrix); o.visible = c.distanceTo(pos) - o.geometry.boundingSphere.radius < limit; });
+  }, 500);
   m.inst.forEach(function (it) {
     var q = new THREE.Quaternion(-it[4], -it[5], -it[6], it[7]).normalize();
     var mx = new THREE.Matrix4().compose(new THREE.Vector3(it[1], it[2], it[3]), q, new THREE.Vector3(1, 1, 1)).premultiply(world);
     parts(it[0]).forEach(function (part) {
-      var mesh = new THREE.Mesh(part.g, part.m); mesh.matrixAutoUpdate = false; mesh.matrix.copy(mx); scene.add(mesh);
+      var mesh = new THREE.Mesh(part.g, part.m); if (it[0] !== '_ground') far.push(mesh); mesh.matrixAutoUpdate = false; mesh.matrix.copy(mx); scene.add(mesh);
       var P = part.g.attributes.position;
       for (var i = 0; i < P.count; i += 3) {
         var v = [0, 1, 2].map(function (k) { return new THREE.Vector3().fromBufferAttribute(P, i + k).applyMatrix4(mx); });
@@ -630,9 +635,9 @@ Animator.prototype.update = function (r, name, loop, dt) {
     if (!i) bone.position.copy(this.p).lerp(va, this.fade);
   }
   if (/crouch/i.test(name)) {                  /* опускаем или поднимаем таз, чтобы ступни стояли на земле */
-    holder.updateMatrixWorld(true);
+    var root = r.root || holder; root.updateMatrixWorld(true);
     var low = Infinity, feet = [[26, .17], [30, .17], [27, .03], [31, .03], [25, .1], [29, .1]];
-    feet.forEach(function (f) { va.setFromMatrixPosition(r.bones[f[0]].matrixWorld); holder.worldToLocal(va); low = Math.min(low, va.y - f[1]); });
+    feet.forEach(function (f) { va.setFromMatrixPosition(r.bones[f[0]].matrixWorld); root.worldToLocal(va); low = Math.min(low, va.y - f[1]); });
     r.bones[0].position.x -= low;
   }
 };
@@ -918,11 +923,12 @@ chatForm.addEventListener('submit', function (e) {
   e.preventDefault();
   var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
   if (text) botTalkUntil = Date.now() + 4000;
+  if (text) outbox.push(ooc ? '((' + text + '))' : text);
   if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
 });
 
-var chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
+var outbox = [], chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
 function addLine(text, system) {
   var line = document.createElement('div'), t = document.createElement('time'), body = document.createElement('span');
   t.textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -1101,6 +1107,64 @@ fetch('timecyc.dat').then(function (r) { return r.text(); }).then(function (t) {
     time = 0; last = performance.now(); requestAnimationFrame(frame);
   }
   document.getElementById('apps').addEventListener('click', function () { show(true); });
+})();
+/* ---------- онлайн: другие игроки и общий чат ---------- */
+(function () {
+  var me = null; try { me = JSON.parse(localStorage.getItem('plux_sel') || 'null'); } catch (e) {}
+  if (!me || !me.token) return;
+  var API = 'https://94-232-43-192.sslip.io';
+  function api(path, body, token) {
+  var h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
+  return fetch(API + path, body ? { method: 'POST', headers: h, body: JSON.stringify(body) } : undefined)
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; }); });
+}
+
+  var peers = {}, models = {}, after = null, busy = false, last = performance.now(), v = new THREE.Vector3();
+  function model(g) {
+    var dir = g === 'male' ? 'skin10/' : 'skin40564/';
+    return models[g] || (models[g] = Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }),
+      fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (r) { return [r[0], r[1], dir]; }));
+  }
+  function add(d) {
+    var p = peers[d.id] = { root: new THREE.Group(), anim: new Animator(), rig: null, to: new THREE.Vector3(d.x, d.y, d.z), r: d.r, a: d.a };
+    p.root.position.copy(p.to); scene.add(p.root);
+    p.tag = document.createElement('div'); p.tag.textContent = d.nick;
+    p.tag.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;color:#fff;font:700 13px sans-serif;text-shadow:0 1px 3px #000';
+    document.body.appendChild(p.tag);
+    model(d.gender).then(function (m) {
+      var b = new THREE.Group(); b.quaternion.copy(basis.quaternion); p.root.add(b);
+      var keep = [chrMesh, rig, basis]; chrMesh = null; basis = b; buildChar(m[0], m[1], m[2]);
+      p.rig = rig; p.rig.root = p.root; chrMesh = keep[0]; rig = keep[1]; basis = keep[2];
+    });
+    return p;
+  }
+  function sync() {
+    if (busy || !mapReady) return;
+    busy = true;
+    api('/ping', { x: pos.x, y: pos.y, z: pos.z, r: face, a: anim.name || '', msg: outbox[0] || '', after: after }, me.token).then(function (d) {
+      busy = false; outbox.shift();
+      if (after !== null) d.chat.forEach(function (t) { addLine(t); });
+      after = d.last;
+      var seen = {};
+      d.players.forEach(function (q) { seen[q.id] = 1; var p = peers[q.id] || add(q); p.to.set(q.x, q.y, q.z); p.r = q.r; p.a = q.a; });
+      Object.keys(peers).forEach(function (k) { if (!seen[k]) { scene.remove(peers[k].root); peers[k].tag.remove(); delete peers[k]; } });
+    }).catch(function () { busy = false; });
+  }
+  setInterval(sync, 250);
+  (function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(.05, Math.max(0, ((now || last) - last) / 1000)); last = now || last;
+    Object.keys(peers).forEach(function (k) {
+      var p = peers[k], t = Math.min(1, dt * 10);
+      if (p.root.position.distanceTo(p.to) > 8) p.root.position.copy(p.to); else p.root.position.lerp(p.to, t);
+      var turn = Math.atan2(Math.sin(p.r - p.root.rotation.y), Math.cos(p.r - p.root.rotation.y)); p.root.rotation.y += turn * t;
+      if (p.rig && ANIMS && ANIMS[p.a]) p.anim.update(p.rig, p.a, !/fight|JUMP_la|CLIMB|getup/i.test(p.a), dt);
+      v.copy(p.root.position); v.y += 2.05;
+      var near_ = v.distanceTo(camera.position) < 40; v.project(camera);
+      p.tag.hidden = !near_ || v.z > 1;
+      p.tag.style.transform = 'translate(' + (v.x + 1) / 2 * innerWidth + 'px,' + (1 - v.y) / 2 * innerHeight + 'px) translate(-50%,-100%)';
+    });
+  })();
 })();
 </script>
 </body>

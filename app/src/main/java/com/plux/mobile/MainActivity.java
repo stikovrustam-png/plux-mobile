@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private static final String ASSETS = "https://appassets.androidplatform.net/assets/";
     /** Откуда качаются файлы игры (см. cache/manifest.json в репозитории). */
     private static final String MANIFEST_URL =
-            "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/manifest.json";
+            "https://94-232-43-192.sslip.io/files/manifest.json";
     private static final String FOLDER = "plux_cache";
 
     private WebView web;
