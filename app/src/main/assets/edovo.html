@@ -317,7 +317,7 @@ addBuilding('house', '.webp', 137, -106, .057, -1);
 var CITIES = [
   { dir: 'arzamas/', x0: 1500, x1: 5420, z0: -2360, z1: 2360, start: true,
     w: [1, 0, 0, 3137.48,  0, 0, 1, -11,  0, -1, 0, 621,  0, 0, 0, 1] },
-  { dir: 'lytkarino/', x0: 159.37, x1: 895.37, z0: -473.32, z1: 322.68 }];
+  { dir: 'lytkarino/', x0: 435.5, x1: 1172, z0: 250.6, z1: 1046.6, w: [1, 0, 0, 3137.48,  0, 0, 1, -11,  0, -1, 0, 621,  0, 0, 0, 1] }];
 CITIES.forEach(function (C) {
   Promise.all([fetch(C.dir + 'map.json').then(function (r) { return r.json(); }),
                fetch(C.dir + 'models.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
