@@ -193,79 +193,8 @@ function near(x0, z0, x1, z1) {
   cells(x0, z0, x1, z1, function (key) { (grid[key] || []).forEach(function (t) { seen.add(t); }); });
   return seen;
 }
-var mapLoad = Promise.all([
-  fetch('vokzal/model.json').then(function (r) { return r.json(); }),
-  fetch('vokzal/model.bin').then(function (r) { return r.arrayBuffer(); })
-]).then(function (r) {
-  var m = r[0], buf = r[1], o = 0;
-  function take(Type, count) { var a = new Type(buf, o, count); o += count * Type.BYTES_PER_ELEMENT; return a; }
-  var vp = take(Float32Array, m.nv * 3), uv = take(Float32Array, m.nv * 2), col = take(Uint8Array, m.nv * 3);
-  o += o % 2;
-  var ind = take(Uint16Array, m.ni);
-  var geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(vp, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-  geo.setIndex(new THREE.BufferAttribute(ind, 1));
+var mapLoad = (function () {
   var loader = new THREE.TextureLoader();
-  var mats = m.mats.map(function (d) {
-    var t = loader.load('vokzal/' + d.tex); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-    var mat = new THREE.MeshBasicMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide });
-    if (d.mode === 'cut') mat.alphaTest = .5;
-    if (d.mode === 'glass') { mat.transparent = true; mat.depthWrite = false; }
-    return mat;
-  });
-  m.groups.forEach(function (g) {
-    geo.addGroup(g[0], g[1], g[2]);
-    for (var i = g[0]; i < g[0] + g[1]; i += 3) {
-      var v = [0, 1, 2].map(function (k) { return new THREE.Vector3().fromArray(vp, ind[i + k] * 3); });
-      var tri = new THREE.Triangle(v[0], v[1], v[2]), n = tri.getNormal(new THREE.Vector3());
-      /* листва и кусты (вырезные текстуры) не мешают ходить */
-      var item = { t: tri, floor: Math.abs(n.y) > .6, soft: m.mats[g[2]].mode === 'cut' };
-      cells(Math.min(v[0].x, v[1].x, v[2].x), Math.min(v[0].z, v[1].z, v[2].z),
-            Math.max(v[0].x, v[1].x, v[2].x), Math.max(v[0].z, v[1].z, v[2].z),
-            function (key) { (grid[key] = grid[key] || []).push(item); });
-    }
-  });
-  scene.add(new THREE.Mesh(geo, mats));
-  (function () {
-    var P = [], T = [];
-    function uvAt(x, z) { return [x * .2 + .545, z * .2 - .037]; }
-    function tri(a, b, c, y) { [a, b, c].forEach(function (q) { P.push(q[0], y, q[1]); T.push.apply(T, uvAt(q[0], q[1])); }); }
-    for (var i = 1; i < PATH.length; i++) {
-      var a = PATH[i - 1], b = PATH[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
-      var at = function (t, o) { return [a[0] + dx * t - dz * o, a[1] + dz * t + dx * o]; };
-      var y = .018 - i * .0004;
-      var from = i > 1 ? -10 : 0, to = i < PATH.length - 1 ? len + 10 : len;   /* ровные прямые углы */
-      tri(at(from, -10), at(to, -10), at(to, 10), y); tri(at(from, -10), at(to, 10), at(from, 10), y);
-    }
-    var y0 = .008, c = [[PAD[0], PAD[1]], [PAD[0], PAD[3]], [PAD[2], PAD[3]], [PAD[2], PAD[1]]];
-    tri(c[0], c[1], c[2], y0); tri(c[0], c[2], c[3], y0);
-    function add(pos, uvs, file, dash) {
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      var t = loader.load('vokzal/' + file); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-      var m = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, side: THREE.DoubleSide }); if (dash) m.alphaTest = .5;
-      scene.add(new THREE.Mesh(g, m));
-    }
-    add(P, T, '8b88eb80.webp');
-  })();
-  fetch('bolnica.bin').then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
-    var g = new THREE.BufferGeometry(), n = 23937;
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, 0, n * 3), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf, n * 12, n * 2), 2));
-    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(buf, n * 20, n * 3), 3, true));
-    var list = [[0, 108, "494DFC00", false], [108, 6, "494DFF60", false], [114, 204, "4951BE00", false], [318, 1164, "4951C160", false], [1482, 852, "4951C2A0", false], [2334, 3423, "4951CBE0", false], [5757, 6720, "4951D1A0", false], [12477, 492, "4951D2C0", false], [12969, 5412, "4951D9C0", false], [18381, 2880, "4951DAE0", false], [21261, 1320, "4951DD20", false], [22581, 102, "4951E540", false], [22683, 156, "506FA0E0", false], [22839, 24, "506FB920", false], [22863, 24, "506FBCA0", false], [22887, 960, "506FCA80", false], [23847, 90, "", false]].map(function (q, i) {
-      g.addGroup(q[0], q[1], i);
-      var o = { vertexColors: true, side: THREE.DoubleSide };
-      if (q[2]) { var t = loader.load('bolnica/' + q[2] + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; o.map = t; }
-      else o.color = 0x8a9096;
-      if (q[3]) o.alphaTest = .5;
-      return new THREE.MeshBasicMaterial(o);
-    });
-    var house = new THREE.Mesh(g, list); house.position.set(-358.9, 0, -722.0); house.rotation.y = -0.6435; scene.add(house);
-  }).catch(function (e) { console.error(e); });
-  /* дорога вдоль северного края на всю ширину вокзала: асфальт и штрихи те же, что на карте */
   function quad(x0, z0, x1, z1, y, uvs, file, cutOut) {
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0], 3));
@@ -283,8 +212,7 @@ var mapLoad = Promise.all([
     for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
       quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
   });
-  mapReady = true;
-});
+})();
 /* ---------- поле за западным концом дороги: 500 м, бугры и ровные участки ---------- */
 var FIELD = { x0: -569.37, x1: -69.37, z0: ROAD_END, z1: 68.25, step: 2 };
 function smooth(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -385,53 +313,92 @@ addBuilding('fuel', '.png', 159.37 - 10 - 14.3, -67.75 + 12 + 4.93, 3.572);
 /* пятиэтажка слева от дороги, напротив заправки: балконы к дороге, подъезды в поле */
 addBuilding('house', '.webp', 137, -106, .057, -1);
 
-/* ---------- Лыткарино: расстановка из .ipl, начинается за восточным концом дороги ---------- */
-var LYT = { x0: 159.37, x1: 895.37, z0: -473.32, z1: 322.68 };
-Promise.all([fetch('lytkarino/map.json').then(function (r) { return r.json(); }),
-             fetch('lytkarino/models.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
-  var m = res[0], bin = res[1], loader = new THREE.TextureLoader(), mats = {}, geos = {};
-  function material(p) {
-    var key = p.t === null ? 'none' : p.t + '_' + p.a;
-    if (mats[key]) return mats[key];
-    /* свет берём из самих моделей (цвета вершин) */
-    var mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
-    if (p.t !== null) {
-      var t = loader.load(p.t === 'grass' ? 'vokzal/8027fba0.webp' : 'lytkarino/' + p.t + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-      mat.map = t; if (p.a) mat.alphaTest = .4;
-    }
-    return mats[key] = mat;
-  }
-  function parts(name) {
-    return geos[name] || (geos[name] = m.models[name].map(function (p) {
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.o, p.n * 3), 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.o + p.n * 12, p.n * 2), 2));
-      g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(bin, p.o + p.n * 20, p.n * 4), 4, true));
-      g.computeBoundingSphere();
-      return { g: g, m: material(p) };
-    }));
-  }
-  /* оси GTA (z вверх) -> оси игры. Въезд: восточная дорога посёлка стыкуется с концом нашего асфальта */
-  var e = m.entry;
-  var world = new THREE.Matrix4().set(-1, 0, 0, LYT.x0 + e[0],  0, 0, 1, -e[2],  0, 1, 0, -e[1] - 77.75,  0, 0, 0, 1);
-  var far = [], c = new THREE.Vector3();          /* то, что дальше тумана, не рисуем */
-  setInterval(function () {
-    var limit = Math.min(scene.fog.far, 320);
-    far.forEach(function (o) { c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrix); o.visible = c.distanceTo(pos) - o.geometry.boundingSphere.radius < limit; });
-  }, 500);
-  m.inst.forEach(function (it) {
-    var q = new THREE.Quaternion(-it[4], -it[5], -it[6], it[7]).normalize();
-    var mx = new THREE.Matrix4().compose(new THREE.Vector3(it[1], it[2], it[3]), q, new THREE.Vector3(1, 1, 1)).premultiply(world);
-    parts(it[0]).forEach(function (part) {
-      var mesh = new THREE.Mesh(part.g, part.m); if (it[0] !== '_ground') far.push(mesh); mesh.matrixAutoUpdate = false; mesh.matrix.copy(mx); scene.add(mesh);
-      var P = part.g.attributes.position;
-      for (var i = 0; i < P.count; i += 3) {
-        var v = [0, 1, 2].map(function (k) { return new THREE.Vector3().fromBufferAttribute(P, i + k).applyMatrix4(mx); });
-        var tri = new THREE.Triangle(v[0], v[1], v[2]), item = { t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false };
-        cells(Math.min(v[0].x, v[1].x, v[2].x), Math.min(v[0].z, v[1].z, v[2].z), Math.max(v[0].x, v[1].x, v[2].x), Math.max(v[0].z, v[1].z, v[2].z),
-          function (key) { (grid[key] = grid[key] || []).push(item); });
+/* ---------- города: грузятся вокруг игрока, дальнее выгружается ---------- */
+var CITIES = [
+  { dir: 'arzamas/', x0: 1500, x1: 5420, z0: -2360, z1: 2360, start: true,
+    w: [1, 0, 0, 3137.48,  0, 0, 1, -11,  0, -1, 0, 621,  0, 0, 0, 1] },
+  { dir: 'lytkarino/', x0: 159.37, x1: 895.37, z0: -473.32, z1: 322.68 }];
+CITIES.forEach(function (C) {
+  Promise.all([fetch(C.dir + 'map.json').then(function (r) { return r.json(); }),
+               fetch(C.dir + 'models.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
+    var m = res[0], bin = res[1], loader = new THREE.TextureLoader(), mats = {}, geos = {}, world = new THREE.Matrix4(), e = m.entry;
+    if (C.w) world.set.apply(world, C.w);
+    else world.set(-1, 0, 0, C.x0 + e[0],  0, 0, 1, -e[2],  0, 1, 0, -e[1] - 77.75,  0, 0, 0, 1);
+    function material(p) {
+      var key = p.t === null ? 'none' : p.t + '_' + p.a, c = mats[key];
+      if (!c) {
+        var mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+        if (p.t !== null) {
+          var t = loader.load(p.t === 'grass' ? 'vokzal/8027fba0.webp' : C.dir + p.t + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+          mat.map = t; if (p.a) mat.alphaTest = .4;
+        }
+        c = mats[key] = { mat: mat, n: 0 };
       }
+      c.n++; return { key: key, c: c };
+    }
+    function take(name) {
+      var g = geos[name];
+      if (!g) g = geos[name] = { n: 0, parts: m.models[name].map(function (p) {
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.o, p.n * 3), 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.o + p.n * 12, p.n * 2), 2));
+        geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(bin, p.o + p.n * 20, p.n * 4), 4, true));
+        geo.computeBoundingSphere();
+        return { g: geo, u: material(p) };
+      }) };
+      g.n++; return g;
+    }
+    function drop(name) {                       /* освобождаем память телефона */
+      var g = geos[name]; if (--g.n) return;
+      g.parts.forEach(function (p) {
+        p.g.dispose();
+        if (!--p.u.c.n) { if (p.u.c.mat.map) p.u.c.mat.map.dispose(); p.u.c.mat.dispose(); delete mats[p.u.key]; }
+      });
+      delete geos[name];
+    }
+    var list = m.inst.map(function (it) {
+      var q = new THREE.Quaternion(-it[4], -it[5], -it[6], it[7]).normalize();
+      var mx = new THREE.Matrix4().compose(new THREE.Vector3(it[1], it[2], it[3]), q, new THREE.Vector3(1, 1, 1)).premultiply(world);
+      var box = new THREE.Box3();
+      m.models[it[0]].forEach(function (p) { box.union(new THREE.Box3().setFromArray(new Float32Array(bin, p.o, p.n * 3))); });
+      var sp = box.applyMatrix4(mx).getBoundingSphere(new THREE.Sphere());
+      return { name: it[0], mx: mx, c: sp.center, rad: sp.radius, meshes: null, solid: null };
     });
+    function solid(o) {
+      o.solid = { keys: {}, items: [] };
+      geos[o.name].parts.forEach(function (part) {
+        var P = part.g.attributes.position;
+        for (var i = 0; i < P.count; i += 3) {
+          var v = [0, 1, 2].map(function (k) { return new THREE.Vector3().fromBufferAttribute(P, i + k).applyMatrix4(o.mx); });
+          var tri = new THREE.Triangle(v[0], v[1], v[2]), item = { t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false, owner: o };
+          cells(Math.min(v[0].x, v[1].x, v[2].x), Math.min(v[0].z, v[1].z, v[2].z), Math.max(v[0].x, v[1].x, v[2].x), Math.max(v[0].z, v[1].z, v[2].z),
+            function (key) { (grid[key] = grid[key] || []).push(item); o.solid.keys[key] = 1; });
+        }
+      });
+    }
+    function unsolid(o) {
+      Object.keys(o.solid.keys).forEach(function (k) { grid[k] = grid[k].filter(function (i) { return i.owner !== o; }); });
+      o.solid = null;
+    }
+    function stream() {
+      var see = Math.min(scene.fog.far, 320), budget = 10, waiting = false;
+      list.map(function (o) { return [o.c.distanceTo(pos) - o.rad, o]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (pair) {
+        var d = pair[0], o = pair[1];
+        if (!o.meshes && d < see) {
+          if (!budget) { if (d < 60) waiting = true; return; }
+          budget--;
+          o.meshes = take(o.name).parts.map(function (part) {
+            var mesh = new THREE.Mesh(part.g, part.u.c.mat); mesh.matrixAutoUpdate = false; mesh.matrix.copy(o.mx); scene.add(mesh); return mesh;
+          });
+        }
+        if (o.meshes && !o.solid && d < 60) solid(o);
+        if (o.solid && d > 110) unsolid(o);
+        if (o.meshes && d > see + 80 && !o.solid) { o.meshes.forEach(function (x) { scene.remove(x); }); o.meshes = null; drop(o.name); }
+      });
+      if (C.start && !mapReady && !waiting) mapReady = true;     /* земля под ногами готова */
+      setTimeout(stream, mapReady ? 300 : 30);
+    }
+    stream();
   });
 });
 
@@ -471,7 +438,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(LYT.x0 - .2, LYT.z0, LYT.x1, LYT.z1); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, 159.37, -67);
+    box(-LIM, -LIM, LIM, LIM); CITIES.forEach(function (C) { box(C.x0 - .2, C.z0, C.x1, C.z1); }); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, 159.37, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -487,7 +454,7 @@ function walkable(x, z) {
   return { x: x, z: z };
 }
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
-  if (x > LYT.x0 && x < LYT.x1 && z > LYT.z0 && z < LYT.z1 && !inField(x, z)) {
+  if (!inField(x, z) && CITIES.some(function (C) { return x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1; })) {
     var top = -Infinity;
     ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
     near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > top) top = hit.y; });
@@ -731,7 +698,7 @@ function updateChar(dt, move) {                        /* move: 'idle', 'walk', 
 }
 loadModel(gender);
 
-var SP = { x: -11.5, z: -29, yaw: Math.PI, face: Math.PI };   /* перед входом в вокзал */
+var SP = { x: 3272.4, z: -76.2, yaw: Math.PI, face: Math.PI };   /* перед входом в вокзал */
 var pos = { x: SP.x, y: 0, z: SP.z };
 face = SP.face; holder.rotation.y = SP.face;
 
@@ -1166,6 +1133,8 @@ fetch('timecyc.dat').then(function (r) { return r.text(); }).then(function (t) {
     });
   })();
 })();
+/* координаты под версией: по ним можно указать точное место */
+(function () { var v = document.getElementById('ver'), base = v.textContent; setInterval(function () { v.textContent = base + '  ' + Math.round(pos.x) + ' ' + Math.round(pos.z); }, 500); })();
 </script>
 </body>
 </html>

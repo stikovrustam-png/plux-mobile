@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
 
     /* путь, который просит игра -> папка в кэше */
     private static final String[][] PLACES = {
-            {"lytkarino/", "map/lytkarino/"}, {"ped.ifp", "anim/ped.ifp"}, {"timecyc.dat", "data/timecyc.dat"},
+            {"arzamas/", "map/arzamas/"}, {"lytkarino/", "map/lytkarino/"}, {"ped.ifp", "anim/ped.ifp"}, {"timecyc.dat", "data/timecyc.dat"},
             {"skin", "models/skins/skin"}, {"vokzal/", "models/buildings/vokzal/"},
             {"fuel/", "models/buildings/fuel/"}, {"house/", "models/buildings/house/"},
             {"bolnica", "models/buildings/bolnica"}, {"zabor/", "models/objects/zabor/"}};
