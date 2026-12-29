@@ -917,7 +917,7 @@ document.getElementById('chatDown').addEventListener('click', function () { chat
 
 tick();
 /* экран подключения уходит, когда карта загрузилась */
-mapLoad.then(function () {
+new Promise(function (ok) { var t = setInterval(function () { if (mapReady) { clearInterval(t); ok(); } }, 200); }).then(function () {
   setTimeout(function () { document.getElementById('join').classList.add('off'); }, 2000);
 }).catch(function (e) { document.getElementById('join-step').textContent = 'Не удалось загрузить карту'; console.error(e); });
 
