@@ -340,7 +340,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); CITIES.forEach(function (C) { box(C.x0 - .2, C.z0, C.x1, C.z1); }); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, 159.37, -67);
+    box(-LIM, -LIM, LIM, LIM); CITIES.forEach(function (C) { box(C.x0 - .2, C.z0, C.x1, C.z1); });
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -356,13 +356,13 @@ function walkable(x, z) {
   return { x: x, z: z };
 }
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
-  if (!inField(x, z) && CITIES.some(function (C) { return x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1; })) {
+  if (CITIES.some(function (C) { return x > C.x0 && x < C.x1 && z > C.z0 && z < C.z1; })) {
     var top = -Infinity;
     ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
     near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > top) top = hit.y; });
     return top === -Infinity ? .022 : top;
   }
-  if (inField(x, z)) {                        /* на поле может стоять постройка с полом */
+  if (false) {                        /* на поле может стоять постройка с полом */
     var h = fieldY(x, z);
     ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
     near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > h) h = hit.y; });
