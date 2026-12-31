@@ -363,16 +363,6 @@ function say(msg) {
   clearTimeout(timer); timer = setTimeout(function () { t.classList.remove('show'); }, 1800);
 }
 var SERVERS = [{ name: 'Сервер #1', online: 0, max: 40 }];
-var API = 'https://94-232-43-192.sslip.io';
-function api(path, body, token) {
-  var h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
-  return fetch(API + path, body ? { method: 'POST', headers: h, body: JSON.stringify(body) } : undefined)
-    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; }); });
-}
-function pollOnline() {
-  api('/online').then(function (d) { SERVERS[0].online = d.online; SERVERS[0].max = d.slots; renderServers(); }).catch(function () {});
-}
-setTimeout(pollOnline, 0); setInterval(pollOnline, 5000);
 var srvBox = document.getElementById('servers'), srvList = document.getElementById('srv-list');
 function renderServers() {
   srvList.innerHTML = '';
@@ -450,13 +440,9 @@ document.getElementById('c-go').addEventListener('click', function () {
   if (!gender) { cErr.textContent = 'Выберите пол.'; return; }
   f = f.charAt(0).toUpperCase() + f.slice(1).toLowerCase(); l = l.charAt(0).toUpperCase() + l.slice(1).toLowerCase();
   cErr.textContent = '';
-  var g = gender;
-  cErr.textContent = 'Проверяю ник...';
-  api('/register', { nick: f + '_' + l, gender: g }).then(function (p) {
-    chars.push({ name: p.nick, gender: g, skin: DEFAULT_SKIN[g], money: p.money, token: p.token }); saveChars();
-    cErr.textContent = ''; cFirst.value = ''; cLast.value = ''; setGender('');
-    crt.hidden = true; renderChars(); chScr.hidden = false;
-  }).catch(function (e) { cErr.textContent = e.message || 'Нет связи с сервером'; });
+  chars.push({ name: f + '_' + l, gender: gender, skin: DEFAULT_SKIN[gender], money: 750 }); saveChars();
+  cFirst.value = ''; cLast.value = ''; setGender('');
+  crt.hidden = true; renderChars(); chScr.hidden = false;
 });
 
 /* Выбор персонажа: 3 слота */
@@ -503,12 +489,7 @@ for (var sk in SKINS) { var pi = new Image(); pi.decoding = 'async'; pi.src = SK
 /* Место появления */
 var spawnScr = document.getElementById('spawn');
 function selectChar(c) {
-  if (!c.token) {                 /* старый персонаж: закрепляем его ник на сервере */
-    api('/register', { nick: c.name, gender: c.gender }).then(function (p) { c.token = p.token; saveChars(); selectChar(c); })
-      .catch(function (e) { say(e.message || 'Нет связи с сервером'); });
-    return;
-  }
-  try { localStorage.setItem('plux_sel', JSON.stringify({ name: c.name, gender: c.gender, token: c.token })); } catch (e) {}
+  try { localStorage.setItem('plux_sel', JSON.stringify({ name: c.name, gender: c.gender })); } catch (e) {}
   chScr.hidden = true; spawnScr.hidden = false;
 }
 function goGame(key) { try { localStorage.setItem('plux_spawn', key); } catch (e) {} location.href = 'loading.html'; }

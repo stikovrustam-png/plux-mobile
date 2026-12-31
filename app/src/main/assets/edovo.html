@@ -33,7 +33,7 @@ canvas { display: block; width: 100%; height: 100%; }
 #jump.on, #jump:active { background: rgba(70,190,255,.7); transform: scale(.95); }
 #jump svg { width: 52px; height: 52px; }
 #joy { background: rgba(5,22,58,.4); border: 2px solid #3fc8ff; box-shadow: 0 0 12px rgba(63,200,255,.45); }
-#knob { left: 39px; top: 39px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
+#knob { left: 41px; top: 41px; width: 42px; height: 42px; background: rgba(70,190,255,.55); border: 2px solid rgba(190,240,255,.9); box-shadow: none; box-sizing: border-box; }
 #menu { background: rgba(5,22,58,.82); color: #fff; border: 2px solid #3fc8ff; }
 #punch { position: fixed; right: calc(40px + env(safe-area-inset-right, 0px)); bottom: calc(132px + env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px; }
 #jump, #punch, #jump.on, #jump:active, #punch.on { background: none; border: 0; padding: 0; }
@@ -121,20 +121,13 @@ html, body { position: fixed; inset: 0; overflow: hidden; }
 #chatLog { height: 65px; max-height: 65px; line-height: 13px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; }
 #chatLog::-webkit-scrollbar { display: none; }
 #chatLog div { height: 13px; scroll-snap-align: start; }
-/* шрифт и денежная плашка из видео */
-body, .btn, #chat, #chatForm button, #chatInput, #tag, #ver, #money { font-family: 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', sans-serif; font-weight: 700; }
-#money { width: auto; min-width: 76px; height: 31px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 15px 15px 4px 4px; background: linear-gradient(rgba(38,30,26,.9), rgba(38,30,26,.25)); color: #f3ecd9; font-size: 12px; white-space: nowrap; }
-/* вкладки меню и рюкзака: размер старых кнопок, синие */
-#apps, #bag { display: block; left: 8px; width: 44px; height: 44px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
-#apps { top: 15px; }
-#bag { top: 65px; }
 </style>
 </head>
 <body>
 <div id="join" aria-label="Подключение к игре"><div class="stage"><i></i><small id="join-step"></small></div></div>
 <canvas id="c"></canvas>
-<button id="apps" aria-label="Главное меню"><svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;pointer-events:none"><circle cx="50" cy="50" r="48" fill="rgba(36,82,120,.72)" stroke="#7cc4f4" stroke-opacity=".75" stroke-width="3"/><rect x="29" y="29" width="19" height="19" rx="4" fill="#d9efff" opacity="1"/><rect x="53" y="29" width="19" height="19" rx="4" fill="#d9efff" opacity="0.4"/><rect x="29" y="53" width="19" height="19" rx="4" fill="#d9efff" opacity="1"/><rect x="53" y="53" width="19" height="19" rx="4" fill="#d9efff" opacity="1"/></svg></button>
-<button id="bag" aria-label="Инвентарь"><svg viewBox="0 0 100 100" width="100%" height="100%" style="display:block;pointer-events:none"><circle cx="50" cy="50" r="48" fill="rgba(36,82,120,.72)" stroke="#7cc4f4" stroke-opacity=".75" stroke-width="3"/><g fill="#d9efff"><rect x="44" y="23" width="12" height="5" rx="2.5"/><path d="M33 52V42Q34 30 45 30H55Q66 30 67 42V52Z"/><rect x="33" y="56" width="34" height="19" rx="5" opacity=".45"/><rect x="27" y="60" width="3" height="9" rx="1.5"/><rect x="70" y="60" width="3" height="9" rx="1.5"/></g><path d="M46 39h8M41 63h18" stroke="#245278" stroke-width="3" stroke-linecap="round"/></svg></button>
+<button id="apps" aria-label="Главное меню"><i></i><i></i><i></i><i></i></button>
+<button id="bag" aria-label="Инвентарь"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 5V4a3 3 0 0 1 6 0v1h-2V4a1 1 0 0 0-2 0v1z"/><path d="M5 11a7 7 0 0 1 14 0v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zm3 2v5h8v-5zm1.5 1.5h5v1.5h-5z" fill-rule="evenodd"/></svg></button>
 <button id="mic" aria-label="Микрофон"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8 21h8"/></svg></button>
 <div id="money">750 ₽</div>
 <div id="chat"><div id="chatLog"></div></div>
@@ -276,41 +269,49 @@ var mapLoad = Promise.all([
     scene.add(new THREE.Mesh(g, mt));
   }
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
-  var a = -69.37, b = 159.37, far = ROAD_END, edge = -67.75;
+  var a = -69.37, b = 69.37, far = ROAD_END, edge = -67.75;
   quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
   [10].forEach(function (d) {                           /* один ряд штрихов посередине */
     var mid = far + d;
     for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
       quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
   });
+  /* отбойник по дальнему краю: чёрно-белые полосы на столбиках */
+  var cv = document.createElement('canvas'); cv.width = 64; cv.height = 8;
+  var cx = cv.getContext('2d'); cx.fillStyle = '#d9d9d6'; cx.fillRect(0, 0, 64, 8); cx.fillStyle = '#222'; cx.fillRect(0, 0, 32, 8);
+  var stripes = new THREE.CanvasTexture(cv); stripes.wrapS = THREE.RepeatWrapping; stripes.repeat.x = (b - a) / 2;
+  var rail = new THREE.Mesh(new THREE.BoxGeometry(b - a, .28, .12), new THREE.MeshBasicMaterial({ map: stripes }));
+  rail.position.set(0, .75, far + .3); scene.add(rail);
+  var postGeo = new THREE.BoxGeometry(.14, .8, .14), postMat = new THREE.MeshBasicMaterial({ color: 0x8b8b86 });
+  for (var px = a + .5; px < b; px += 4) { var post = new THREE.Mesh(postGeo, postMat); post.position.set(px, .4, far + .2); scene.add(post); }
   mapReady = true;
 });
 /* ---------- поле за западным концом дороги: 500 м, бугры и ровные участки ---------- */
 var FIELD = { x0: -569.37, x1: -69.37, z0: ROAD_END, z1: 68.25, step: 2 };
+var FNX = Math.round((FIELD.x1 - FIELD.x0) / FIELD.step), FNZ = Math.round((FIELD.z1 - FIELD.z0) / FIELD.step);
+var FH = new Float32Array((FNX + 1) * (FNZ + 1));
 function smooth(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
 function noise(x, z) {
   function h(i, k) { var n = Math.imul(i, 374761393) + Math.imul(k, 668265263) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }
   var i = Math.floor(x), k = Math.floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - k);
   return (h(i, k) * (1 - u) + h(i + 1, k) * u) * (1 - v) + (h(i, k + 1) * (1 - u) + h(i + 1, k + 1) * u) * v;
 }
-function makeField(FIELD, west, flat) {
-var FNX = Math.round((FIELD.x1 - FIELD.x0) / FIELD.step), FNZ = Math.round((FIELD.z1 - FIELD.z0) / FIELD.step);
-var FH = new Float32Array((FNX + 1) * (FNZ + 1));
 (function () {
   for (var k = 0; k <= FNZ; k++) for (var i = 0; i <= FNX; i++) {
     var x = FIELD.x0 + i * FIELD.step, z = FIELD.z0 + k * FIELD.step;
     var bumps = noise(x / 11, z / 11) * 2.4 + noise(x / 5 + 40, z / 5 + 7) * .6;
     var rough = smooth(.38, .6, noise(x / 45 + 3, z / 45 + 9));      /* 0 = ровная поляна */
-    var start = FIELD.flatTo ? smooth(FIELD.flatTo, FIELD.flatTo + 20, FIELD.z1 - z) : smooth(4, 24, west ? FIELD.x1 - x : x - FIELD.x0);                        /* у дороги ровно */
-    FH[k * (FNX + 1) + i] = .022 + (flat ? 0 : bumps * rough * start);
+    var start = smooth(4, 24, FIELD.x1 - x);                        /* у дороги ровно */
+    FH[k * (FNX + 1) + i] = .022 + bumps * rough * start;
   }
 })();
-FIELD.y = function (x, z) {          /* высота по тем же треугольникам, что и на экране */
+function inField(x, z) { return x < FIELD.x1 && x >= FIELD.x0 && z >= FIELD.z0 && z <= FIELD.z1; }
+function fieldY(x, z) {          /* высота по тем же треугольникам, что и на экране */
   var gx = Math.max(0, Math.min(FNX - 1e-4, (x - FIELD.x0) / FIELD.step)), gz = Math.max(0, Math.min(FNZ - 1e-4, (z - FIELD.z0) / FIELD.step));
   var i = Math.floor(gx), k = Math.floor(gz), u = gx - i, v = gz - k, n = k * (FNX + 1) + i;
   var a = FH[n], b = FH[n + 1], c = FH[n + FNX + 1], d = FH[n + FNX + 2];
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
-};
+}
 (function () {
   var P = [], UV = [], C = [], I = [], W = FNX + 1;
   for (var k = 0; k <= FNZ; k++) for (var i = 0; i <= FNX; i++) {
@@ -335,130 +336,6 @@ FIELD.y = function (x, z) {          /* высота по тем же треуг
   scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, vertexColors: true })));
 })();
 
-}
-var FIELD2 = { x0: 69.37, x1: 159.37, z0: -67.75, z1: 17.25, step: 1 };     /* справа от дороги, 85 м */
-/* трава только по бокам дороги, по 85 м; за концом асфальта поля нет */
-var FIELD3 = { x0: -70.63, x1: 159.37, z0: ROAD_END - 450, z1: ROAD_END, step: 2, flatTo: 85 };   /* слева 450 м: 85 ровных, дальше бугры */
-
-var FIELDS = [FIELD, FIELD2, FIELD3];
-makeField(FIELD, true); makeField(FIELD2, false, true); makeField(FIELD3, false);
-function inField(x, z) { return FIELDS.some(function (F) { return x >= F.x0 && x <= F.x1 && z >= F.z0 && z <= F.z1 && x !== -69.37 && x !== 69.37; }); }
-function fieldY(x, z) { var F = FIELDS.filter(function (q) { return x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1; })[0];
-  return F ? F.y(x, z) : .022; }
-/* трава чуть ниже земли вокзала: закрывает щели между вокзалом, дорогой и полями */
-(function () {
-  var g = new THREE.PlaneGeometry(139, 137.5); g.rotateX(-Math.PI / 2); g.translate(0, -.05, .5);
-  var p = g.attributes.position, uv = g.attributes.uv;
-  for (var i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .202, p.getZ(i) * .202);
-  var t = new THREE.TextureLoader().load('vokzal/8027fba0.webp');
-  t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9 })));
-})();
-
-/* ---------- заправка fuel_01: справа от дороги, 12 м от асфальта и 10 м от его конца ---------- */
-function addBuilding(dir, ext, cx, cz, lift, turn) {       /* turn = -1: развернуть на 180° */
-fetch(dir + '/model.json').then(function (r) { return r.json(); }).then(function (m) {
-  var loader = new THREE.TextureLoader();
-  m.groups.forEach(function (gr) {
-    var mat = new THREE.MeshBasicMaterial({ color: 0xc9c9c9, side: THREE.DoubleSide });
-    if (gr.tex) {
-      var t = loader.load(dir + '/' + gr.tex + ext); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-      mat.map = t;
-      if (gr.tex.indexOf('phglass') === 0) { mat.transparent = true; mat.depthWrite = false; } else mat.alphaTest = .2;
-    } else mat.color.setHex(0x8a8a8a);
-    var P = [], UV = [];
-    gr.i.forEach(function (i) { P.push(cx + (turn || 1) * m.p[i * 3], m.p[i * 3 + 2] + lift, cz - (turn || 1) * m.p[i * 3 + 1]); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
-    var g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
-    scene.add(new THREE.Mesh(g, mat));
-    for (var i = 0; i < P.length; i += 9) {          /* стены и колонки не пропускают */
-      var v = [0, 3, 6].map(function (k) { return new THREE.Vector3().fromArray(P, i + k); });
-      var tri = new THREE.Triangle(v[0], v[1], v[2]), item = { t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false };
-      cells(Math.min(v[0].x, v[1].x, v[2].x), Math.min(v[0].z, v[1].z, v[2].z), Math.max(v[0].x, v[1].x, v[2].x), Math.max(v[0].z, v[1].z, v[2].z),
-        function (key) { (grid[key] = grid[key] || []).push(item); });
-    }
-  });
-});
-}
-addBuilding('fuel', '.png', 159.37 - 10 - 14.3, -67.75 + 12 + 4.93, 3.572);
-/* пятиэтажка слева от дороги, напротив заправки: балконы к дороге, подъезды в поле */
-addBuilding('house', '.webp', 137, -106, .057, -1);
-
-/* ---------- Лыткарино: расстановка из .ipl, начинается за восточным концом дороги ---------- */
-var LYT = { x0: 159.37, x1: 895.37, z0: -473.32, z1: 322.68 };
-Promise.all([fetch('lytkarino/map.json').then(function (r) { return r.json(); }),
-             fetch('lytkarino/models.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
-  var m = res[0], bin = res[1], loader = new THREE.TextureLoader(), mats = {}, geos = {};
-  function material(p) {
-    var key = p.t === null ? 'none' : p.t + '_' + p.a;
-    if (mats[key]) return mats[key];
-    /* свет берём из самих моделей (цвета вершин) */
-    var mat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
-    if (p.t !== null) {
-      var t = loader.load(p.t === 'grass' ? 'vokzal/8027fba0.webp' : 'lytkarino/' + p.t + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-      mat.map = t; if (p.a) mat.alphaTest = .4;
-    }
-    return mats[key] = mat;
-  }
-  function parts(name) {
-    return geos[name] || (geos[name] = m.models[name].map(function (p) {
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(bin, p.o, p.n * 3), 3));
-      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.o + p.n * 12, p.n * 2), 2));
-      g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(bin, p.o + p.n * 20, p.n * 4), 4, true));
-      g.computeBoundingSphere();
-      return { g: g, m: material(p) };
-    }));
-  }
-  /* оси GTA (z вверх) -> оси игры. Въезд: восточная дорога посёлка стыкуется с концом нашего асфальта */
-  var e = m.entry;
-  var world = new THREE.Matrix4().set(-1, 0, 0, LYT.x0 + e[0],  0, 0, 1, -e[2],  0, 1, 0, -e[1] - 77.75,  0, 0, 0, 1);
-  var far = [], c = new THREE.Vector3();          /* то, что дальше тумана, не рисуем */
-  setInterval(function () {
-    var limit = Math.min(scene.fog.far, 320);
-    far.forEach(function (o) { c.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrix); o.visible = c.distanceTo(pos) - o.geometry.boundingSphere.radius < limit; });
-  }, 500);
-  m.inst.forEach(function (it) {
-    var q = new THREE.Quaternion(-it[4], -it[5], -it[6], it[7]).normalize();
-    var mx = new THREE.Matrix4().compose(new THREE.Vector3(it[1], it[2], it[3]), q, new THREE.Vector3(1, 1, 1)).premultiply(world);
-    parts(it[0]).forEach(function (part) {
-      var mesh = new THREE.Mesh(part.g, part.m); if (it[0] !== '_ground') far.push(mesh); mesh.matrixAutoUpdate = false; mesh.matrix.copy(mx); scene.add(mesh);
-      var P = part.g.attributes.position;
-      for (var i = 0; i < P.count; i += 3) {
-        var v = [0, 1, 2].map(function (k) { return new THREE.Vector3().fromBufferAttribute(P, i + k).applyMatrix4(mx); });
-        var tri = new THREE.Triangle(v[0], v[1], v[2]), item = { t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false };
-        cells(Math.min(v[0].x, v[1].x, v[2].x), Math.min(v[0].z, v[1].z, v[2].z), Math.max(v[0].x, v[1].x, v[2].x), Math.max(v[0].z, v[1].z, v[2].z),
-          function (key) { (grid[key] = grid[key] || []).push(item); });
-      }
-    });
-  });
-});
-
-/* ---------- забор между концом дороги и полем (модель zabor_008) ---------- */
-var FENCE = { x: -69.37, z0: ROAD_END, z1: -67.75 };
-fetch('zabor/model.json').then(function (r) { return r.json(); }).then(function (m) {
-  var half = 2.61, n = 4, k = (FENCE.z1 - FENCE.z0) / (n * half * 2), loader = new THREE.TextureLoader();
-  m.groups.forEach(function (gr) {
-    var t = loader.load('zabor/' + gr.tex + '.png'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
-    var mat = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, alphaTest: .5, side: THREE.DoubleSide });
-    var P = [], UV = [];
-    gr.i.forEach(function (i) { P.push(m.p[i * 3 + 1], m.p[i * 3 + 2] + .71, m.p[i * 3] * k); UV.push(m.uv[i * 2], m.uv[i * 2 + 1]); });
-    var g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
-    for (var s = 0; s < n; s++) { var mesh = new THREE.Mesh(g, mat); mesh.position.set(FENCE.x, 0, FENCE.z0 + (s * 2 + 1) * half * k); scene.add(mesh); }
-  });
-});
-var lastX = null;
-function fenceStop() {                       /* сквозь забор не пройти */
-  if (lastX !== null && pos.z > FENCE.z0 - .4 && pos.z < FENCE.z1 + .4 && pos.y < 1.2) {
-    var side = lastX >= FENCE.x ? 1 : -1;
-    if ((pos.x - FENCE.x) * side < .35) pos.x = FENCE.x + side * .35;
-  }
-  lastX = pos.x;
-}
-
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 /* дорога к больнице по маршруту с карты, площадка и стены */
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
@@ -471,7 +348,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(LYT.x0 - .2, LYT.z0, LYT.x1, LYT.z1); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, 159.37, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, LIM, -67);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -487,18 +364,7 @@ function walkable(x, z) {
   return { x: x, z: z };
 }
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
-  if (x > LYT.x0 && x < LYT.x1 && z > LYT.z0 && z < LYT.z1 && !inField(x, z)) {
-    var top = -Infinity;
-    ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
-    near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > top) top = hit.y; });
-    return top === -Infinity ? .022 : top;
-  }
-  if (inField(x, z)) {                        /* на поле может стоять постройка с полом */
-    var h = fieldY(x, z);
-    ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
-    near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > h) h = hit.y; });
-    return h;
-  }
+  if (inField(x, z)) return fieldY(x, z);
   if (z < -67.75 || !onMap(x, z)) return .022;
   var best = -Infinity;
   ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
@@ -535,7 +401,9 @@ var gender = chr && chr.gender === 'female' ? 'female' : 'male';
 var holder = new THREE.Group(); scene.add(holder);
 var basis = new THREE.Group(); holder.add(basis);
 basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
-var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), face = 0;
+var BONE = { thighL: 24, calfL: 25, thighR: 28, calfR: 29, armL: 10, foreL: 11, armR: 16, foreR: 17 };
+var AXIS = new THREE.Vector3(0, 0, 1), qTmp = new THREE.Quaternion();
+var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), phase = 0, amp = 0, face = 0;
 function loadModel(g) {
   var id = ++loadId, dir = g === 'male' ? 'skin10/' : 'skin40564/';
   Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }), fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })])
@@ -563,171 +431,44 @@ function buildChar(meta, buf, dir) {
     }
     return mat;
   });
-  var n = meta.parents.length, bones = [], inv = [], mw = [], bq0 = [], i;
+  var n = meta.parents.length, bones = [], inv = [], mw = [], bq0 = [], pw = [], pwi = [], i;
   for (i = 0; i < n; i++) { var mi = new THREE.Matrix4().fromArray(meta.inv[i]); inv.push(mi); mw.push(mi.clone().invert()); bones.push(new THREE.Bone()); }
   for (i = 0; i < n; i++) {
     var p = meta.parents[i], loc = p < 0 ? mw[i].clone() : mw[p].clone().invert().multiply(mw[i]);
     loc.decompose(bones[i].position, bones[i].quaternion, bones[i].scale);
     bq0.push(bones[i].quaternion.clone());
+    var q = new THREE.Quaternion(); if (p >= 0) q.setFromRotationMatrix(new THREE.Matrix4().extractRotation(mw[p]));
+    pw.push(q); pwi.push(q.clone().invert());
     if (p >= 0) bones[p].add(bones[i]);
   }
   var mesh = new THREE.SkinnedMesh(geo, mats); mesh.frustumCulled = false;
   mesh.add(bones[0]); mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
   if (chrMesh) basis.remove(chrMesh);
-  chrMesh = mesh; rig = { bones: bones, bq0: bq0, bp0: bones[0].position.clone() }; basis.add(mesh); basis.position.y = meta.foot;
+  chrMesh = mesh; rig = { bones: bones, bq0: bq0, pw: pw, pwi: pwi }; basis.add(mesh); basis.position.y = meta.foot;
 }
-/* ---------- анимации: только из ped.ifp (файл лежит как есть) ---------- */
-/* номер кости в ped.ifp для каждой кости модели */
-var IDS = [0, 1, 2, 3, 4, 5, 8, 6, 7, 31, 32, 33, 34, 35, 36, 21, 22, 23, 24, 25, 26, 302, 301, 201, 41, 42, 43, 44, 51, 52, 53, 54];
-var ANIMS = null;
-function parseIFP(buf) {
-  var dv = new DataView(buf), o = 36, out = {};
-  function str() { var r = ''; for (var i = 0; i < 24; i++) { var c = dv.getUint8(o + i); if (!c) break; r += String.fromCharCode(c); } o += 24; return r; }
-  function u32() { var v = dv.getUint32(o, true); o += 4; return v; }
-  for (var n = dv.getUint32(32, true); n > 0; n--) {
-    var an = { tracks: {}, dur: 0, dist: 0 }, name = str(), objs = u32(); o += 8;
-    for (; objs > 0; objs--) {
-      str(); var type = u32(), count = u32(), id = u32(), stride = type === 4 ? 8 : 5;
-      var d = new Int16Array(buf.slice(o, o + count * stride * 2)); o += count * stride * 2;
-      an.tracks[id] = { d: d, s: stride, n: count };
-      if (count) an.dur = Math.max(an.dur, d[(count - 1) * stride + 4] / 60);
-      if (id === 0 && stride === 8) an.dist = (d[(count - 1) * 8 + 6] - d[6]) / 1024;   /* путь вперёд за один цикл */
-    }
-    out[name] = an;
-  }
-  return out;
-}
-fetch('ped.ifp').then(function (r) { return r.arrayBuffer(); }).then(function (b) { ANIMS = parseIFP(b); }).catch(function (e) { console.error(e); });
-var SET = {
-  male: { idle: 'IDLE_stance', walk: 'WALK_civi', run: 'run_civi', sprint: 'sprint_civi' },
-  female: { idle: 'woman_idlestance', walk: 'WOMAN_walknorm', run: 'woman_run', sprint: 'sprint_civi' }
-};
-function speedOf(name, def) { var a = ANIMS && ANIMS[name]; return a && a.dur ? a.dist / a.dur : def; }
-
-/* ped.ifp: вверх ось Z, у модели вверх ось X; поворачиваем только корень */
-var ZUP = new THREE.Quaternion(0, Math.SQRT1_2, 0, Math.SQRT1_2);
-var qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3();
-function Animator() { this.name = null; this.rig = null; this.t = 0; this.fade = 1; }
-Animator.prototype.update = function (r, name, loop, dt) {
-  var an = ANIMS && ANIMS[name];
-  if (!r || !an) return;
-  if (name !== this.name || r !== this.rig) {          /* короткий плавный переход */
-    this.fade = this.rig === r ? 0 : 1; this.name = name; this.rig = r; this.t = 0;
-    this.q = r.bones.map(function (b) { return b.quaternion.clone(); }); this.p = r.bones[0].position.clone();
-  } else this.t += dt;
-  this.fade = Math.min(1, this.fade + dt / (/crouch/i.test(name) ? .3 : .15));
-  var t = an.dur ? (loop ? this.t % an.dur : Math.min(this.t, an.dur)) : 0, time = t * 60;
-  for (var i = 0; i < r.bones.length; i++) {
-    var tr = an.tracks[IDS[i]], bone = r.bones[i];
-    qb.copy(r.bq0[i]); if (!i) va.copy(r.bp0);
-    if (tr && tr.n) {
-      var d = tr.d, s = tr.s, k = 0;
-      while (k < tr.n - 1 && d[(k + 1) * s + 4] <= time) k++;
-      var a = k * s, b = Math.min(k + 1, tr.n - 1) * s, u = d[b + 4] > d[a + 4] ? Math.max(0, Math.min(1, (time - d[a + 4]) / (d[b + 4] - d[a + 4]))) : 0;
-      qa.set(d[a], d[a + 1], d[a + 2], d[a + 3]).normalize(); qb.set(d[b], d[b + 1], d[b + 2], d[b + 3]).normalize();
-      qa.slerp(qb, u); qb.copy(qa);
-      /* путь вперёд (y) отдаём движению персонажа, остальное как в файле */
-      if (!i && s === 8) va.set((d[a + 7] + (d[b + 7] - d[a + 7]) * u) / 1024, 0, -(d[a + 5] + (d[b + 5] - d[a + 5]) * u) / 1024);
-      if (!i) qb.premultiply(ZUP);
-    }
-    if (!i && name.indexOf('CLIMB_') === 0) va.x = 0;      /* подъём делает сама игра */
-    bone.quaternion.copy(this.q[i]).slerp(qb, this.fade);
-    if (!i) bone.position.copy(this.p).lerp(va, this.fade);
-  }
-  if (/crouch/i.test(name)) {                  /* опускаем или поднимаем таз, чтобы ступни стояли на земле */
-    var root = r.root || holder; root.updateMatrixWorld(true);
-    var low = Infinity, feet = [[26, .17], [30, .17], [27, .03], [31, .03], [25, .1], [29, .1]];
-    feet.forEach(function (f) { va.setFromMatrixPosition(r.bones[f[0]].matrixWorld); root.worldToLocal(va); low = Math.min(low, va.y - f[1]); });
-    r.bones[0].position.x -= low;
-  }
-};
-
-var anim = new Animator(), botAnim = new Animator(), botRig = null;
-var COMBO = ['FightA_1', 'FightA_2', 'FightA_3'], hitNo = 0, hitT = -1, hitEnd = 0, landT = 0, wasAir = false, airT = 0;
-var punchBtn = document.getElementById('punch');
+function swing(i, th) { qTmp.setFromAxisAngle(AXIS, th); rig.bones[i].quaternion.copy(rig.pwi[i]).multiply(qTmp).multiply(rig.pw[i]).multiply(rig.bq0[i]); }
+var punchT = 1, punchBtn = document.getElementById('punch');
 function punch() {
-  if (hitT >= 0 || air || !ANIMS) return;
-  hitNo = Date.now() - hitEnd < 600 ? (hitNo + 1) % COMBO.length : 0;
-  hitT = 0; punchBtn.classList.add('on');
+  if (punchT < 1) return;
+  punchT = 0; punchBtn.classList.add('on');
   setTimeout(function () { punchBtn.classList.remove('on'); }, 150);
 }
 punchBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); punch(); });
 addEventListener('keydown', function (e) { if (e.code === 'KeyF') punch(); });
-/* ---------- присесть ---------- */
-var crouch = false;
-function toggleCrouch() { if (air || climb) return; crouch = !crouch; }
-addEventListener('keydown', function (e) { if (e.code === 'KeyC' && !e.repeat && document.body.className.indexOf('typing') < 0) toggleCrouch(); });
-
-/* ---------- забраться на поверхность (0.9–2.5 м) ---------- */
-var climb = null, CLIMB = ['CLIMB_jump', 'CLIMB_Pull', 'CLIMB_Stand', 'CLIMB_Stand_finish'];
-/* залезать можно только на эти крыши: x0, z0, x1, z1, высота */
-var ROOFS = [[-64, -61.2, -58.8, -53, 2.8], [44.2, 9, 47.8, 14.8, 3.2]];
-function tryClimb() {
-  if (!ANIMS) return false;
-  var dx = -Math.sin(face), dz = -Math.cos(face);
-  for (var n = 0; n < ROOFS.length; n++) {
-    var q = ROOFS[n], h = q[4];
-    var nx = Math.max(q[0], Math.min(q[2], pos.x)), nz = Math.max(q[1], Math.min(q[3], pos.z));
-    var d = Math.hypot(nx - pos.x, nz - pos.z);
-    if (h - pos.y < 1.5 || d > 1.3 || d < .05 || ((nx - pos.x) * dx + (nz - pos.z) * dz) / d < .6) continue;
-    climb = { i: 0, t: 0, y: pos.y, top: h, x: pos.x, z: pos.z,
-      ex: Math.max(q[0] + .7, Math.min(q[2] - .7, nx)), ez: Math.max(q[1] + .7, Math.min(q[3] - .7, nz)) };
-    hitT = -1; return true;
+function updateChar(dt, target) {
+  amp += (target - amp) * Math.min(1, dt * 10);
+  if (!rig) return;
+  phase += dt * (7 + 5 * amp);
+  var A = .55 * amp, s = Math.sin(phase), c = Math.cos(phase);
+  swing(BONE.thighL, -A * s); swing(BONE.thighR, A * s);
+  swing(BONE.calfL, .9 * amp * Math.max(0, c)); swing(BONE.calfR, .9 * amp * Math.max(0, -c));
+  swing(BONE.armL, .7 * A * s); swing(BONE.armR, -.7 * A * s);
+  swing(BONE.foreL, -.25 * amp); swing(BONE.foreR, -.25 * amp);
+  if (punchT < 1) {                                   /* замах и выпад правой */
+    punchT = Math.min(1, punchT + dt / .38);
+    var reach = Math.sin(Math.PI * punchT), blend = Math.min(1, punchT * 5, (1 - punchT) * 5);
+    swing(BONE.armR, (.35 - 1.85 * reach) * blend); swing(BONE.foreR, -1.7 * (1 - reach) * blend);
   }
-  return false;
-}
-function updateClimb(dt) {
-  var name = CLIMB[climb.i], dur = ANIMS[name].dur;
-  climb.t += dt;
-  var k = smooth(0, 1, climb.t / dur);
-  if (climb.i === 1) pos.y = climb.y + (climb.top - climb.y) * k;
-  if (climb.i === 2) { pos.x = climb.x + (climb.ex - climb.x) * k; pos.z = climb.z + (climb.ez - climb.z) * k; }
-  anim.update(rig, name, false, dt);
-  if (climb.t >= dur) { climb.t = 0; if (++climb.i === CLIMB.length) climb = null; }
-}
-
-/* ---------- получение удара (второй персонаж) ---------- */
-var botHit = null, botT = 0, struck = false;
-function strike() {
-  var dx = bot.position.x - pos.x, dz = bot.position.z - pos.z, d = Math.hypot(dx, dz) || 1;
-  if (!botPlaced || botHit === 'KO_shot_front' || botHit === 'getup' || d > 1.5 || Math.abs(bot.position.y - pos.y) > 1 || -(dx * Math.sin(face) + dz * Math.cos(face)) / d < .4) return;
-  botHp = Math.max(0, botHp - 10 - 5 * hitNo);
-  var r = bot.rotation.y, front = (dx * Math.sin(r) + dz * Math.cos(r)) / d, side = (dx * Math.cos(r) - dz * Math.sin(r)) / d;
-  botT = 0; botAnim.name = null;
-  botHit = botHp <= 0 ? 'KO_shot_front' : Math.abs(front) >= Math.abs(side) ? (front > 0 ? 'HIT_front' : 'HIT_back') : (side > 0 ? 'HIT_L' : 'HIT_R');
-}
-function updateBot(dt) {
-  var idle = SET[gender === 'male' ? 'female' : 'male'].idle;
-  if (botHit && ANIMS) {
-    botT += dt;
-    if (botT >= ANIMS[botHit].dur) {
-      if (botHit === 'KO_shot_front') botHit = 'getup';
-      else { if (botHit === 'getup') botHp = 100; botHit = null; }
-      botT = 0;
-    }
-  }
-  botAnim.update(botRig, botHit || idle, !botHit, dt);
-}
-
-function updateChar(dt, move) {                        /* move: 'idle', 'walk', 'run' или 'sprint' */
-  if (!rig || !ANIMS) return;
-  var name, loop = true;
-  if (climb) { updateClimb(dt); return; }
-  if (air) {
-    airT = wasAir ? airT + dt : 0; wasAir = true; landT = 0; hitT = -1;
-    var launching = airT < ANIMS.JUMP_launch.dur && vy > 0;
-    name = launching ? 'JUMP_launch' : 'JUMP_glide'; loop = !launching;
-  } else {
-    if (wasAir) { wasAir = false; landT = ANIMS.JUMP_land.dur; }
-    landT = move === 'idle' ? Math.max(0, landT - dt) : 0;
-    if (hitT >= 0) {
-      name = COMBO[hitNo]; loop = false; hitT += dt;
-      if (hitT < ANIMS[name].dur * .35) struck = false; else if (!struck) { struck = true; strike(); }
-      if (hitT >= ANIMS[name].dur) { hitT = -1; hitEnd = Date.now(); }
-    } else if (landT > 0) { name = 'JUMP_land'; loop = false; }
-    else name = crouch ? (move === 'idle' ? 'WEAPON_crouch' : 'GunCrouchFwd') : SET[gender][move];
-  }
-  anim.update(rig, name, loop, dt);
 }
 loadModel(gender);
 
@@ -741,14 +482,13 @@ var joy = document.getElementById('joy'), knob = document.getElementById('knob')
 function clampDist() { dist = Math.max(1.4, Math.min(16, dist)); }
 function moveJoy(e) {
   var r = joy.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R), len = Math.hypot(dx, dy) || 1, k = Math.min(1, len / R);
-  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * 61 + 'px,' + dy / len * k * 61 + 'px)';
+  jx = dx / len * k; jy = -dy / len * k; knob.style.transform = 'translate(' + dx / len * k * R * .7 + 'px,' + dy / len * k * R * .7 + 'px)';
 }
 function resetJoy() { jx = jy = 0; joyId = null; knob.style.transform = ''; joy.style.display = 'none'; }
 addEventListener('pointerdown', function (e) {
   if (e.target.closest && e.target.closest('.btn')) return;
   if (joyId === null && e.clientX < innerWidth * .5) {   /* левая половина: джойстик под пальцем */
     joyId = e.pointerId; joy.style.display = 'block';
-    press = { at: Date.now(), x: e.clientX, y: e.clientY };
     joy.style.left = e.clientX - joy.offsetWidth / 2 + 'px'; joy.style.top = e.clientY - joy.offsetHeight / 2 + 'px';
     moveJoy(e);
   }
@@ -766,15 +506,7 @@ addEventListener('pointermove', function (e) {
     yaw -= (e.clientX - c.x) * .006; pitch = Math.max(-.25, Math.min(1.4, pitch + (e.clientY - c.y) * .005)); c.x = e.clientX; c.y = e.clientY;
   }
 });
-/* двойное касание джойстика: сесть или встать */
-var press = null, lastTap = null;
-function joyTap(e) {
-  if (!press || e.type !== 'pointerup' || Date.now() - press.at > 250 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 20) { press = lastTap = null; return; }
-  if (lastTap && press.at - lastTap.at < 350 && Math.hypot(press.x - lastTap.x, press.y - lastTap.y) < 90) { toggleCrouch(); lastTap = null; }
-  else lastTap = { at: Date.now(), x: press.x, y: press.y };
-  press = null;
-}
-function up(e) { if (e.pointerId === joyId) { joyTap(e); resetJoy(); } delete cams[e.pointerId]; }
+function up(e) { if (e.pointerId === joyId) resetJoy(); delete cams[e.pointerId]; }
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('wheel', function (e) { dist *= 1 + e.deltaY * .001; clampDist(); }, { passive: true });
 addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -788,11 +520,7 @@ var clock = new THREE.Clock();
 
 /* ---------- прыжок ---------- */
 var vy = 0, air = false;
-function jump() {
-  if (air || climb || !mapReady) return;
-  if (crouch) { toggleCrouch(); return; }
-  if (!tryClimb()) { air = true; vy = 5.8; }
-}
+function jump() { if (!air && mapReady) { air = true; vy = 5.8; } }
 addEventListener('keydown', function (e) { if (e.code === 'Space') jump(); });
 
 /* одна кнопка: короткое нажатие — прыжок, удержание + джойстик — бег */
@@ -817,18 +545,16 @@ function drawMini() {
   if (mapImg.complete && mapImg.naturalWidth) {
     mini.translate(C, C); mini.rotate(yaw);
     mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
-    mini.fillRect((FIELD2.x0 - pos.x) * PX, (FIELD2.z0 - pos.z) * PX, (FIELD2.x1 - FIELD2.x0) * PX, (FIELD2.z1 - FIELD2.z0) * PX);
-    mini.fillRect((FIELD3.x0 - pos.x) * PX, (FIELD3.z0 - pos.z) * PX, (FIELD3.x1 - FIELD3.x0) * PX, (FIELD3.z1 - FIELD3.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
-    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 228.74 * PX, (-67.75 - ROAD_END) * PX);
+    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
     mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = 'miter'; mini.lineCap = 'butt'; mini.beginPath();
     PATH.forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); }); mini.stroke();
     mini.fillStyle = '#6f716f'; mini.fillRect((PAD[0] - pos.x) * PX, (PAD[1] - pos.z) * PX, (PAD[2] - PAD[0]) * PX, (PAD[3] - PAD[1]) * PX);
     mini.fillStyle = '#eceae4'; mini.fillRect((HOUSE[0] - pos.x) * PX, (HOUSE[1] - pos.z) * PX, (HOUSE[2] - HOUSE[0]) * PX, (HOUSE[3] - HOUSE[1]) * PX);
     mini.fillStyle = '#d8d8d8';
     [10].forEach(function (d) {
-      for (var rx = -67.87; rx + 3.46 < 159.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+      for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
     });
   }
   mini.restore();
@@ -848,25 +574,23 @@ function tick() {
   var dt = Math.min(clock.getDelta(), .05);
   var ix = jx + ((keys.d || keys.arrowright) ? 1 : 0) - ((keys.a || keys.arrowleft) ? 1 : 0);
   var iy = jy + ((keys.w || keys.arrowup) ? 1 : 0) - ((keys.s || keys.arrowdown) ? 1 : 0);
-  var m = Math.min(1, Math.hypot(ix, iy)), move = 'idle';
-  if (m > .05 && hitT < 0 && !climb) {
+  var m = Math.min(1, Math.hypot(ix, iy)), targetAmp = 0;
+  if (m > .05) {
     var fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, l = Math.hypot(ix, iy);
-    move = crouch ? 'walk' : keys.shift || running ? 'sprint' : m > .6 ? 'run' : 'walk';
-    var sp = (crouch ? speedOf('GunCrouchFwd', 3) : speedOf(SET[gender][move], 5)) * dt,      /* скорость из самой анимации */
-        dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
+    var sp = (keys.shift || running ? 9 : 6) * m * dt, dx = (rx * ix + fx * iy) / l, dz = (rz * ix + fz * iy) / l;
     var p = collide(pos.x + dx * sp, pos.z + dz * sp, pos.y); pos.x = p.x; pos.z = p.z;
-    face = Math.atan2(-dx, -dz);
+    face = Math.atan2(-dx, -dz); targetAmp = Math.min(1.2, m * (keys.shift || running ? 1.3 : 1));
   }
   if (mapReady) {
-    fenceStop();
     var ground = floorAt(pos.x, pos.z, pos.y);
-    if (!air && !climb && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
-    if (climb) { /* высоту ведёт подъём */ } else if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
+    if (!air && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
+    if (air) { vy -= 17 * dt; pos.y += vy * dt; if (vy <= 0 && pos.y <= ground) { pos.y = ground; air = false; vy = 0; } }
     else pos.y += (ground - pos.y) * Math.min(1, dt * 14);
   }
   holder.position.set(pos.x, pos.y, pos.z);
   holder.rotation.y += Math.atan2(Math.sin(face - holder.rotation.y), Math.cos(face - holder.rotation.y)) * Math.min(1, dt * 12);
-  if (!window.menuOpen) updateChar(dt, move);
+  updateChar(dt, targetAmp);
+  if (air && rig) { swing(BONE.thighL, -.6); swing(BONE.thighR, -.25); swing(BONE.calfL, .9); swing(BONE.calfR, .6); }
   eye.set(pos.x, pos.y + 1.55, pos.z);
   back.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   var d = camDistance(eye, back, dist);
@@ -874,7 +598,7 @@ function tick() {
   if (inField(camera.position.x, camera.position.z)) camera.position.y = Math.max(camera.position.y, fieldY(camera.position.x, camera.position.z) + .4);
   camera.lookAt(eye);
   sky.position.copy(camera.position);
-  if (!window.menuOpen) renderer.render(scene, camera); drawMini(); drawBot(dt); drawVoice(); requestAnimationFrame(tick);
+  renderer.render(scene, camera); drawMini(); drawBot(); drawVoice(); requestAnimationFrame(tick);
 }
 /* ---------- бот: второй персонаж, стоит у входа, над ним ник и HP ---------- */
 var bot = new THREE.Group(), botBasis = new THREE.Group(), botReady = false, botPlaced = false, botHp = 100;
@@ -887,19 +611,14 @@ bot.position.set(-9.5, 0, -24); bot.rotation.y = 0;
     .then(function (r) {
       var keep = [chrMesh, rig, basis];
       chrMesh = null; basis = botBasis; buildChar(r[0], r[1], dir);
-      botRig = rig; chrMesh = keep[0]; rig = keep[1]; basis = keep[2]; botReady = true;
+      chrMesh = keep[0]; rig = keep[1]; basis = keep[2]; botReady = true;
     }).catch(function (e) { console.error(e); });
 })();
-function drawBot(dt) {
+function drawBot() {
   if (!botReady || !mapReady) return;
-  updateBot(dt);
   if (!botPlaced) { bot.position.y = floorAt(bot.position.x, bot.position.z, pos.y); botPlaced = bot.visible = true; }
   camera.updateMatrixWorld();
   tagPos.set(bot.position.x, bot.position.y + 2.05, bot.position.z);
-  if (botRig) {                       /* подпись держится над головой, даже когда тело лежит */
-    bot.updateMatrixWorld(true);
-    tagPos.setFromMatrixPosition(botRig.bones[5].matrixWorld); tagPos.y += .4;
-  }
   var far = tagPos.distanceTo(camera.position) > 30;
   tagPos.project(camera);
   tagEl.hidden = far || tagPos.z > 1 || Math.abs(tagPos.x) > 1 || Math.abs(tagPos.y) > 1;
@@ -923,12 +642,11 @@ chatForm.addEventListener('submit', function (e) {
   e.preventDefault();
   var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
   if (text) botTalkUntil = Date.now() + 4000;
-  if (text) outbox.push(ooc ? '((' + text + '))' : text);
   if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
 });
 
-var outbox = [], chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
+var chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
 function addLine(text, system) {
   var line = document.createElement('div'), t = document.createElement('time'), body = document.createElement('span');
   t.textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -966,8 +684,7 @@ document.getElementById('exitGo').addEventListener('click', function () {
 /* деньги: на старте 750 ₽, дальше берётся сохранённая сумма */
 var money = parseInt(localStorage.getItem('plux_money'), 10);
 if (isNaN(money)) { money = 750; localStorage.setItem('plux_money', money); }
-document.getElementById('money').textContent = money.toLocaleString('ru-RU');
-document.getElementById('money').insertAdjacentText('afterbegin', '$ ');
+document.getElementById('money').textContent = money.toLocaleString('ru-RU') + ' ₽';
 
 /* микрофон: пока заглушка, переключается только вид */
 var micBtn = document.getElementById('mic');
@@ -1003,169 +720,6 @@ function drawVoice() {             /* значок виден только на�
   voice.hidden = voicePos.z > 1 || Math.abs(voicePos.x) > 1 || Math.abs(voicePos.y) > 1;
   voice.style.transform = 'translate(' + (voicePos.x + 1) / 2 * innerWidth + 'px,' + (1 - voicePos.y) / 2 * innerHeight + 'px) translate(-50%,-100%)';
 }
-/* ---------- время суток из timecyc.dat (файл лежит как есть), погода EXTRASUNNY_LA ---------- */
-var CYC = null, CYC_H = [0, 5, 6, 7, 12, 19, 20, 22];
-/* в timecyc нет яркости готовых текстур, поэтому она задана здесь по тем же часам */
-var CYC_LIGHT = [.4, .45, .72, .92, 1, .95, .75, .52];
-function parseCyc(t) {
-  return t.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && l.indexOf('//') !== 0; })
-    .slice(0, 8).map(function (l) { return l.split(/\s+/).map(Number); });
-}
-function applyCyc() {
-  if (!CYC) return;
-  var d = new Date(), h = d.getHours() + d.getMinutes() / 60, a = 7;
-  while (a > 0 && CYC_H[a] > h) a--;
-  var b = (a + 1) % 8, u = (h - CYC_H[a]) / ((b ? CYC_H[b] : 24) - CYC_H[a]);
-  function v(i) { return CYC[a][i] + (CYC[b][i] - CYC[a][i]) * u; }
-  function css(i) { return 'rgb(' + Math.round(v(i)) + ',' + Math.round(v(i + 1)) + ',' + Math.round(v(i + 2)) + ')'; }
-  var g = skyTex.image.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, css(9)); gr.addColorStop(.5, css(12)); gr.addColorStop(1, css(12));
-  g.fillStyle = gr; g.fillRect(0, 0, 8, 256); skyTex.needsUpdate = true;
-  scene.fog.color.setRGB(v(12) / 255, v(13) / 255, v(14) / 255);
-  renderer.setClearColor(scene.fog.color);
-  scene.fog.near = v(28); scene.fog.far = Math.max(v(28) + 100, Math.min(v(27), 480));   /* FogSt и FarClp */
-  var k = CYC_LIGHT[a] + (CYC_LIGHT[b] - CYC_LIGHT[a]) * u, night = 1 - k;
-  scene.traverse(function (o) {
-    if (!o.material || o === sky) return;
-    [].concat(o.material).forEach(function (m) {
-      if (!m.color) return;
-      if (!m.userData.base) m.userData.base = m.color.clone();
-      m.color.copy(m.userData.base);
-      m.color.r *= k * (1 - night * .15); m.color.g *= k * (1 - night * .05); m.color.b *= k * (1 + night * .12);
-    });
-  });
-}
-fetch('timecyc.dat').then(function (r) { return r.text(); }).then(function (t) { CYC = parseCyc(t); applyCyc(); setInterval(applyCyc, 1000); }).catch(function (e) { console.error(e); });
-/* ---------- главное меню по макету, пункты пока заглушки ---------- */
-(function () {
-  var css = document.createElement('style');
-  css.textContent = [
-    '#pm{position:fixed;inset:0;z-index:50;background:#021238;overflow:hidden;touch-action:none;user-select:none;visibility:hidden;opacity:0;transition:opacity .18s,visibility .18s;font-family:Roboto,sans-serif;font-weight:700;color:#fff}',
-    '#pm.open{visibility:visible;opacity:1}',
-    '#pmStage{position:absolute;left:50%;top:50%;width:min(100vw,195.5vh);height:min(100vh,51.15vw);transform:translate(-50%,-50%) scale(.96);transition:transform .18s ease-out;background:url(menu/base.webp) 0 0/100% 100%;container-type:size;',
-    '-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}',
-    '#pm.open #pmStage{transform:translate(-50%,-50%) scale(1)}',
-    '#pmStage>*,#pmStage button *{position:absolute;box-sizing:border-box;margin:0;padding:0}',
-    '#pmStage button{border:0;border-radius:2.4cqh;background-image:url(menu/base.webp);color:inherit;font:inherit;transition:transform .09s,filter .09s;-webkit-tap-highlight-color:transparent}',
-    '#pmStage button:active{transform:scale(.955);filter:brightness(1.3)}',
-    '#pmMsg{left:50%;bottom:1.5%;transform:translateX(-50%);padding:1.4cqh 3cqh;border-radius:2cqh;background:#000a22;border:1px solid #0d84ff;font-size:2.8cqh;white-space:nowrap;opacity:0;pointer-events:none;z-index:2;transition:opacity .2s}'
-  ].join('');
-  document.head.appendChild(css);
-  new Image().src = 'menu/base.webp';
-  var menu = document.createElement('div'), timer; menu.id = 'pm';
-  menu.innerHTML = '<div id="pmStage"><div id="pmMsg"></div></div>';
-  var stageEl = menu.firstChild;
-  /* плитка = тот же кусок картинки, поэтому при нажатии двигается сама плитка */
-  function add(name, x, y, w, h, extra) {
-    var b = document.createElement('button');
-    b.setAttribute('aria-label', name || 'Закрыть');
-    b.style.cssText = 'left:' + x / 16.72 + '%;top:' + y / 9.41 + '%;width:' + w / 16.72 + '%;height:' + h / 9.41 + '%;background-size:' + 167200 / w + '% ' + 94100 / h + '%;background-position:' + x / (1672 - w) * 100 + '% ' + y / (941 - h) * 100 + '%';
-    b.innerHTML = extra || '';
-    b.addEventListener('click', function () {
-      if (!name) { show(false); return; }
-      var m = document.getElementById('pmMsg'); m.textContent = name + ': в разработке'; m.style.opacity = 1;
-      clearTimeout(timer); timer = setTimeout(function () { m.style.opacity = 0; }, 1500);
-    });
-    stageEl.appendChild(b);
-  }
-  add('Промокод', 804, 31, 238, 74); add('Призы', 1068, 31, 192, 74); add('Задания', 1286, 31, 193, 74); add('', 1564, 30, 74, 74);
-  add('Персонаж', 38, 140, 318, 603, '<canvas id="pmSkin" style="left:0;top:21%;width:100%;height:61%"></canvas><span id="pmName" style="left:14%;top:12.6%;font-size:3.5cqh;white-space:nowrap"></span>');
-  add('Магазин', 375, 140, 371, 603);
-  add('Инвентарь', 764, 140, 321, 290, '<span style="left:8.6%;top:75%;width:12.5%;text-align:center;font-size:3cqh">0</span>');
-  add('Семья', 1104, 140, 252, 290); add('Анимации', 1374, 140, 263, 290);
-  add('Навигатор', 764, 449, 321, 294); add('Организация', 1104, 449, 252, 294); add('Планшет', 1374, 449, 263, 294);
-  add('Жалобы', 38, 766, 518, 96); add('Репорт', 579, 766, 506, 96); add('Настройки', 1106, 766, 531, 96);
-  document.body.appendChild(menu);
-  ['pointerdown', 'pointermove', 'pointerup'].forEach(function (t) { menu.addEventListener(t, function (e) { e.stopPropagation(); }); });
-
-  /* живой персонаж в карточке: тот же скин и те же анимации, стоит и идёт */
-  var r2, stage, cam, last, time;
-  function frame(now) {
-    if (!window.menuOpen) return;
-    requestAnimationFrame(frame);
-    if (!rig || !ANIMS) return;
-    var dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
-    anim.update(rig, SET[gender][time % 8 < 5 ? 'idle' : 'walk'], true, dt);
-    var c = r2.domElement;
-    if (c.width !== Math.round(c.clientWidth * r2.getPixelRatio())) { r2.setSize(c.clientWidth, c.clientHeight, false); cam.aspect = c.clientWidth / c.clientHeight; cam.updateProjectionMatrix(); }
-    var home = holder.parent, p = holder.position.clone(), ry = holder.rotation.y, vis = holder.visible;
-    stage.add(holder); holder.position.set(0, 0, 0); holder.rotation.y = .35; holder.visible = true;
-    r2.render(stage, cam);
-    holder.position.copy(p); holder.rotation.y = ry; holder.visible = vis; home.add(holder);
-  }
-  function show(on) {
-    menu.classList.toggle('open', on); window.menuOpen = on;
-    if (!on) return;
-    var c = null; try { c = JSON.parse(localStorage.getItem('plux_sel') || 'null'); } catch (e) {}
-    document.getElementById('pmName').textContent = c && c.name || 'Гость';
-    if (!r2) {
-      try { r2 = new THREE.WebGLRenderer({ canvas: document.getElementById('pmSkin'), alpha: true, antialias: true }); } catch (e) { return; }
-      r2.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      stage = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, .1, 20);
-      cam.position.set(0, 1.05, -4); cam.lookAt(0, .98, 0);
-    }
-    time = 0; last = performance.now(); requestAnimationFrame(frame);
-  }
-  document.getElementById('apps').addEventListener('click', function () { show(true); });
-})();
-/* ---------- онлайн: другие игроки и общий чат ---------- */
-(function () {
-  var me = null; try { me = JSON.parse(localStorage.getItem('plux_sel') || 'null'); } catch (e) {}
-  if (!me || !me.token) return;
-  var API = 'https://94-232-43-192.sslip.io';
-  function api(path, body, token) {
-  var h = { 'Content-Type': 'application/json' }; if (token) h.Authorization = 'Bearer ' + token;
-  return fetch(API + path, body ? { method: 'POST', headers: h, body: JSON.stringify(body) } : undefined)
-    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; }); });
-}
-
-  var peers = {}, models = {}, after = null, busy = false, last = performance.now(), v = new THREE.Vector3();
-  function model(g) {
-    var dir = g === 'male' ? 'skin10/' : 'skin40564/';
-    return models[g] || (models[g] = Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }),
-      fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (r) { return [r[0], r[1], dir]; }));
-  }
-  function add(d) {
-    var p = peers[d.id] = { root: new THREE.Group(), anim: new Animator(), rig: null, to: new THREE.Vector3(d.x, d.y, d.z), r: d.r, a: d.a };
-    p.root.position.copy(p.to); scene.add(p.root);
-    p.tag = document.createElement('div'); p.tag.textContent = d.nick;
-    p.tag.style.cssText = 'position:fixed;left:0;top:0;z-index:3;pointer-events:none;color:#fff;font:700 13px sans-serif;text-shadow:0 1px 3px #000';
-    document.body.appendChild(p.tag);
-    model(d.gender).then(function (m) {
-      var b = new THREE.Group(); b.quaternion.copy(basis.quaternion); p.root.add(b);
-      var keep = [chrMesh, rig, basis]; chrMesh = null; basis = b; buildChar(m[0], m[1], m[2]);
-      p.rig = rig; p.rig.root = p.root; chrMesh = keep[0]; rig = keep[1]; basis = keep[2];
-    });
-    return p;
-  }
-  function sync() {
-    if (busy || !mapReady) return;
-    busy = true;
-    api('/ping', { x: pos.x, y: pos.y, z: pos.z, r: face, a: anim.name || '', msg: outbox[0] || '', after: after }, me.token).then(function (d) {
-      busy = false; outbox.shift();
-      if (after !== null) d.chat.forEach(function (t) { addLine(t); });
-      after = d.last;
-      var seen = {};
-      d.players.forEach(function (q) { seen[q.id] = 1; var p = peers[q.id] || add(q); p.to.set(q.x, q.y, q.z); p.r = q.r; p.a = q.a; });
-      Object.keys(peers).forEach(function (k) { if (!seen[k]) { scene.remove(peers[k].root); peers[k].tag.remove(); delete peers[k]; } });
-    }).catch(function () { busy = false; });
-  }
-  setInterval(sync, 250);
-  (function frame(now) {
-    requestAnimationFrame(frame);
-    var dt = Math.min(.05, Math.max(0, ((now || last) - last) / 1000)); last = now || last;
-    Object.keys(peers).forEach(function (k) {
-      var p = peers[k], t = Math.min(1, dt * 10);
-      if (p.root.position.distanceTo(p.to) > 8) p.root.position.copy(p.to); else p.root.position.lerp(p.to, t);
-      var turn = Math.atan2(Math.sin(p.r - p.root.rotation.y), Math.cos(p.r - p.root.rotation.y)); p.root.rotation.y += turn * t;
-      if (p.rig && ANIMS && ANIMS[p.a]) p.anim.update(p.rig, p.a, !/fight|JUMP_la|CLIMB|getup/i.test(p.a), dt);
-      v.copy(p.root.position); v.y += 2.05;
-      var near_ = v.distanceTo(camera.position) < 40; v.project(camera);
-      p.tag.hidden = !near_ || v.z > 1;
-      p.tag.style.transform = 'translate(' + (v.x + 1) / 2 * innerWidth + 'px,' + (1 - v.y) / 2 * innerHeight + 'px) translate(-50%,-100%)';
-    });
-  })();
-})();
 </script>
 </body>
 </html>

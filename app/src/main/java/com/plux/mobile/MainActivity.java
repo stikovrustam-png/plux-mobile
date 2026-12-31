@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
     private static final String ASSETS = "https://appassets.androidplatform.net/assets/";
     /** Откуда качаются файлы игры (см. cache/manifest.json в репозитории). */
     private static final String MANIFEST_URL =
-            "https://94-232-43-192.sslip.io/files/manifest.json";
+            "https://raw.githubusercontent.com/stikovrustam-png/plux-mobile/main/cache/manifest.json";
     private static final String FOLDER = "plux_cache";
 
     private WebView web;
@@ -73,8 +73,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                WebResourceResponse cached = fromCache(request.getUrl().toString());
-                return cached != null ? cached : loader.shouldInterceptRequest(request.getUrl());
+                return loader.shouldInterceptRequest(request.getUrl());
             }
         });
 
@@ -122,14 +121,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isReady() {
-            boolean have = prefs.getBoolean("cache_done", false) && cacheRoot().isDirectory();
-            if (!have) return false;
-            try {   // на сервере новая версия файлов: надо докачать
-                String v = new JSONObject(readText(MANIFEST_URL)).getString("version");
-                return v.equals(prefs.getString("cache_version", ""));
-            } catch (Exception e) {
-                return true;   // нет связи: играем с тем, что уже скачано
-            }
+            return prefs.getBoolean("cache_done", false) && cacheRoot().isDirectory();
         }
 
         @JavascriptInterface
@@ -191,56 +183,32 @@ public class MainActivity extends Activity {
         JSONObject m = new JSONObject(readText(MANIFEST_URL));
         String base = m.getString("base");
         JSONArray files = m.getJSONArray("files");
-        /* качаем только новые и изменённые файлы */
-        java.util.List<JSONObject> need = new java.util.ArrayList<>();
         long total = 0;
-        for (int i = 0; i < files.length(); i++) {
-            JSONObject f = files.getJSONObject(i);
-            File have = new File(cacheRoot(), f.getString("path"));
-            if (have.isFile() && have.length() == f.getLong("size") && md5(have).equals(f.getString("md5"))) continue;
-            need.add(f);
-            total += f.getLong("size");
-        }
+        for (int i = 0; i < files.length(); i++) total += files.getJSONObject(i).getLong("size");
 
-        /* качаем в 8 потоков: мелких файлов много, так скорость упирается в интернет */
-        final long all = total;
-        final java.util.concurrent.atomic.AtomicLong done = new java.util.concurrent.atomic.AtomicLong();
-        js("onProgress(0," + Math.max(total, 1) + ")");
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
-        try {
-            java.util.List<java.util.concurrent.Future<?>> tasks = new java.util.ArrayList<>();
-            for (final JSONObject f : need) {
-                final String path = f.getString("path"), sum = f.getString("md5");
-                tasks.add(pool.submit(() -> {
-                    byte[] buf = new byte[65536];
-                    HttpURLConnection c = open(base + path);
-                    try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
-                        int n;
-                        while ((n = in.read(buf)) > 0) {
-                            out.write(buf, 0, n);
-                            done.addAndGet(n);
-                        }
-                    } finally {
-                        c.disconnect();
+        long done = 0, last = 0;
+        byte[] buf = new byte[65536];
+        js("onProgress(0," + total + ")");
+        for (int i = 0; i < files.length(); i++) {
+            String path = files.getJSONObject(i).getString("path");
+            HttpURLConnection c = open(base + path);
+            try (InputStream in = c.getInputStream(); OutputStream out = openOut(path)) {
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    done += n;
+                    long now = System.currentTimeMillis();
+                    if (now - last > 100) {
+                        last = now;
+                        js("onProgress(" + done + "," + total + ")");
                     }
-                    if (!md5(new File(cacheRoot(), path)).equals(sum))
-                        throw new IOException("Файл скачался с ошибкой, повторите: " + path);
-                    return null;
-                }));
-            }
-            for (java.util.concurrent.Future<?> task : tasks) {
-                while (!task.isDone()) {
-                    js("onProgress(" + done.get() + "," + all + ")");
-                    Thread.sleep(100);
                 }
-                task.get();
+            } finally {
+                c.disconnect();
             }
-        } finally {
-            pool.shutdownNow();
         }
-        total = Math.max(total, 1);
         js("onProgress(" + total + "," + total + ")");
-        prefs.edit().putBoolean("cache_done", true).putString("cache_version", m.getString("version")).apply();
+        prefs.edit().putBoolean("cache_done", true).apply();
         js("onDone()");
     }
 
@@ -267,59 +235,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* кэш лежит во внутренней памяти приложения (/data/data/com.plux.mobile/files):
-       файловые менеджеры без root туда не попадают, папка удаляется вместе с игрой */
+    /* кэш лежит в Android/data/com.plux.mobile/files/plux_cache: на Android 11+ другие
+       приложения туда не лезут, и папка удаляется вместе с игрой */
     private File cacheRoot() {
-        dropOldCache();
-        return new File(getFilesDir(), FOLDER);
-    }
-
-    /* прежние версии держали кэш в Android/data, где его видно: убираем */
-    private void dropOldCache() {
-        File ext = getExternalFilesDir(null);
-        if (ext != null) delete(new File(ext, FOLDER));
-    }
-
-    private static void delete(File f) {
-        File[] inside = f.listFiles();
-        if (inside != null) for (File c : inside) delete(c);
-        f.delete();
-    }
-
-    private static String md5(File f) throws Exception {
-        java.security.MessageDigest d = java.security.MessageDigest.getInstance("MD5");
-        try (InputStream in = new java.io.FileInputStream(f)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) d.update(buf, 0, n);
-        }
-        return String.format("%032x", new java.math.BigInteger(1, d.digest()));
-    }
-
-    /* путь, который просит игра -> папка в кэше */
-    private static final String[][] PLACES = {
-            {"lytkarino/", "map/lytkarino/"}, {"ped.ifp", "anim/ped.ifp"}, {"timecyc.dat", "data/timecyc.dat"},
-            {"skin", "models/skins/skin"}, {"vokzal/", "models/buildings/vokzal/"},
-            {"fuel/", "models/buildings/fuel/"}, {"house/", "models/buildings/house/"},
-            {"bolnica", "models/buildings/bolnica"}, {"zabor/", "models/objects/zabor/"}};
-
-    private WebResourceResponse fromCache(String url) {
-        if (!url.startsWith(ASSETS)) return null;
-        String rel = url.substring(ASSETS.length()).split("[?#]")[0];
-        for (String[] p : PLACES) {
-            if (!rel.startsWith(p[0])) continue;
-            try {
-                File root = new File(getFilesDir(), FOLDER);
-                File f = new File(root, p[1] + rel.substring(p[0].length()));
-                if (!f.isFile() || !f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator)) return null;
-                String type = rel.endsWith(".webp") ? "image/webp" : rel.endsWith(".png") ? "image/png"
-                        : rel.endsWith(".json") ? "application/json" : "application/octet-stream";
-                return new WebResourceResponse(type, null, new java.io.FileInputStream(f));
-            } catch (IOException e) {
-                return null;
-            }
-        }
-        return null;
+        File base = getExternalFilesDir(null);
+        if (base == null) base = getFilesDir();   // общая память недоступна
+        return new File(base, FOLDER);
     }
 
     private OutputStream openOut(String path) throws IOException {
@@ -328,7 +249,7 @@ public class MainActivity extends Activity {
         if (!f.getCanonicalPath().startsWith(root.getCanonicalPath() + File.separator))
             throw new IOException("Неверный путь файла");
         File dir = f.getParentFile();
-        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory()) throw new IOException("Не удалось создать папку кэша");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Не удалось создать папку кэша");
         return new FileOutputStream(f);
     }
 
