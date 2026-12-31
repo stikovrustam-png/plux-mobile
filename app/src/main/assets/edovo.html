@@ -276,16 +276,40 @@ var mapLoad = Promise.all([
     scene.add(new THREE.Mesh(g, mt));
   }
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
-  var a = -69.37, b = 179.37, far = ROAD_END, edge = -67.75;
-  quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
+  var a = -69.37, far = ROAD_END, edge = -67.75;
+  function shape(pts, y, uvs, file, cutOut) {          /* четырёхугольник по четырём углам */
+    var P = [], UV = [];
+    [0, 1, 2, 0, 2, 3].forEach(function (i) { P.push(pts[i][0], y, pts[i][1]); UV.push.apply(UV, uvs ? uvs[i] : U(pts[i][0], pts[i][1])); });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    var t = loader.load('vokzal/' + file); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+    var mt = new THREE.MeshBasicMaterial({ map: t, color: 0xc9c9c9, side: THREE.DoubleSide });
+    if (cutOut) mt.alphaTest = .5;
+    scene.add(new THREE.Mesh(g, mt));
+  }
+  shape([[a, far], BEND.far, BEND.edge, [a, edge]], .022, null, '8b88eb80.webp');
+  shape([BEND.far, BEND.farEnd, BEND.edgeEnd, BEND.edge], .022, null, '8b88eb80.webp');
   [10].forEach(function (d) {                           /* один ряд штрихов посередине */
     var mid = far + d;
-    for (var x = a + 1.5; x + 3.46 < b; x += 6.2)
+    for (var x = a + 1.5; x + 3.46 < BEND.x; x += 6.2)
       quad(x, mid - .145, x + 3.46, mid + .145, .032, [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], '8026c120.webp', true);
   });
+  for (var t = 1.5; t + 3.46 < BEND.len; t += 6.2) {    /* штрихи на повороте */
+    var at = function (u, o) { return [BEND.x + BEND.c * u - BEND.s * o, BEND.z + BEND.s * u + BEND.c * o]; };
+    shape([at(t, -.145), at(t + 3.46, -.145), at(t + 3.46, .145), at(t, .145)], .032, [[0, 0], [1, 0], [1, 1], [0, 1]], '8026c120.webp', true);
+  }
   mapReady = true;
 });
 /* ---------- поле за западным концом дороги: 500 м, бугры и ровные участки ---------- */
+/* дорога: ровно до x = 184.37, потом вправо (к +z) на 15°, ещё 400 м */
+var BEND = (function () {
+  var c = Math.cos(Math.PI / 12), s = Math.sin(Math.PI / 12), x = 184.37, z = ROAD_END + 10, m = 10 * Math.tan(Math.PI / 24);
+  var ex = x + c * 400, ez = z + s * 400;
+  return { x: x, z: z, c: c, s: s, len: 400, ex: ex, ez: ez,
+    far: [x + m, ROAD_END], edge: [x - m, ROAD_END + 20],          /* стык без щели и нахлёста */
+    farEnd: [ex + 10 * s, ez - 10 * c], edgeEnd: [ex - 10 * s, ez + 10 * c] };
+})();
 var FIELD = { x0: -569.37, x1: -69.37, z0: ROAD_END, z1: 68.25, step: 2 };
 function smooth(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
 function noise(x, z) {
@@ -420,7 +444,11 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, 179.37, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, BEND.x, -67);
+    (function () {                                     /* участок после поворота */
+      var t = Math.max(0, Math.min(BEND.len, (x - BEND.x) * BEND.c + (z - BEND.z) * BEND.s));
+      take(BEND.x + BEND.c * t, BEND.z + BEND.s * t, 9.5);
+    })();
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -764,14 +792,19 @@ function drawMini() {
     mini.fillRect((FIELD3.x0 - pos.x) * PX, (FIELD3.z0 - pos.z) * PX, (FIELD3.x1 - FIELD3.x0) * PX, (FIELD3.z1 - FIELD3.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
-    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 248.74 * PX, (-67.75 - ROAD_END) * PX);
+    mini.fillStyle = '#6f716f'; mini.beginPath();
+    [[-69.37, ROAD_END], BEND.far, BEND.farEnd, BEND.edgeEnd, BEND.edge, [-69.37, -67.75]].forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); });
+    mini.fill();
     mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = 'miter'; mini.lineCap = 'butt'; mini.beginPath();
     PATH.forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); }); mini.stroke();
     mini.fillStyle = '#6f716f'; mini.fillRect((PAD[0] - pos.x) * PX, (PAD[1] - pos.z) * PX, (PAD[2] - PAD[0]) * PX, (PAD[3] - PAD[1]) * PX);
     mini.fillStyle = '#eceae4'; mini.fillRect((HOUSE[0] - pos.x) * PX, (HOUSE[1] - pos.z) * PX, (HOUSE[2] - HOUSE[0]) * PX, (HOUSE[3] - HOUSE[1]) * PX);
     mini.fillStyle = '#d8d8d8';
+    mini.save(); mini.translate((BEND.x - pos.x) * PX, (BEND.z - pos.z) * PX); mini.rotate(Math.PI / 12);
+    for (var bt = 1.5; bt + 3.46 < BEND.len; bt += 6.2) mini.fillRect(bt * PX, -.145 * PX, 3.46 * PX, .29 * PX);
+    mini.restore();
     [10].forEach(function (d) {
-      for (var rx = -67.87; rx + 3.46 < 179.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+      for (var rx = -67.87; rx + 3.46 < BEND.x; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
     });
   }
   mini.restore();
