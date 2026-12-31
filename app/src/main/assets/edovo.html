@@ -189,6 +189,7 @@ function cells(x0, z0, x1, z1, fn) {
     for (var k = Math.floor(z0 / CELL); k <= Math.floor(z1 / CELL); k++) fn(i + ',' + k);
 }
 function near(x0, z0, x1, z1) {
+  if (inside) return nearInside(x0, z0, x1, z1);
   var seen = new Set();
   cells(x0, z0, x1, z1, function (key) { (grid[key] || []).forEach(function (t) { seen.add(t); }); });
   return seen;
@@ -472,6 +473,7 @@ var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
 function onMap(x, z) { return Math.abs(x) <= LIM && Math.abs(z) <= LIM; }
 function walkable(x, z) {
+  if (inside) return { x: Math.max(IN.x - 5.2, Math.min(IN.x + 5.2, x)), z: Math.max(IN.z - 9.26, Math.min(IN.z + 9.26, z)) };
   if (!onMap(x, z)) {
     var best = null, bd = 1e9;
     function take(px, pz, r) {                 /* ближайшая точка участка шириной r */
@@ -499,6 +501,12 @@ function walkable(x, z) {
   return { x: x, z: z };
 }
 function floorAt(x, z, y) {          /* высота пола под ногами, ступени до 0.7 м */
+  if (inside) {
+    var top = 0;
+    ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
+    near(x, z, x, z).forEach(function (i) { if (i.floor && ray.intersectTriangle(i.t.a, i.t.b, i.t.c, false, hit) && hit.y > top) top = hit.y; });
+    return top;
+  }
   if (inField(x, z)) {                        /* на поле может стоять постройка с полом */
     var h = fieldY(x, z);
     ray.origin.set(x, y + .7, z); ray.direction.set(0, -1, 0);
@@ -790,6 +798,91 @@ addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
 function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
+/* ---------- подъезд 1: стрелка у двери и интерьер ---------- */
+var IN = { x: 1000, z: 1000 }, inside = false, inTris = [], doorWait = 0;
+var DOOR = null;                                     /* место стрелки на улице */
+try { DOOR = JSON.parse(localStorage.getItem('plux_podezd') || 'null'); } catch (e) {}
+var outArrow = null, inArrow = null;
+function nearInside(x0, z0, x1, z1) {                /* только треугольники рядом и на высоте игрока */
+  var y0 = pos.y - 2, y1 = pos.y + 5;
+  return inTris.filter(function (i) { return i.x1 >= x0 - .5 && i.x0 <= x1 + .5 && i.z1 >= z0 - .5 && i.z0 <= z1 + .5 && i.y1 >= y0 && i.y0 <= y1; });
+}
+function makeArrow(text, x, y, z) {                  /* красный треугольник остриём вниз и надпись */
+  var g = new THREE.Group();
+  var cone = new THREE.Mesh(new THREE.ConeGeometry(.35, .6, 4), new THREE.MeshBasicMaterial({ color: 0xe51c1c }));
+  cone.rotation.x = Math.PI; cone.position.y = 2.35; cone.material.userData.indoor = true; g.add(cone);
+  var c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  var k = c.getContext('2d'); k.font = 'bold 76px Arial'; k.textAlign = 'center'; k.textBaseline = 'middle';
+  k.lineWidth = 12; k.strokeStyle = '#000'; k.strokeText(text, 256, 64); k.fillStyle = '#fff'; k.fillText(text, 256, 64);
+  var sm = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); sm.userData.indoor = true;
+  var label = new THREE.Sprite(sm); label.scale.set(2, .5, 1); label.position.y = 2.95; g.add(label);
+  g.position.set(x, y, z); g.userData.cone = cone; scene.add(g); return g;
+}
+function placeOutArrow() {
+  if (!DOOR) return;
+  var y = inField(DOOR.x, DOOR.z) ? fieldY(DOOR.x, DOOR.z) : .022;
+  if (!outArrow) outArrow = makeArrow('Подъезд 1', DOOR.x, y, DOOR.z); else outArrow.position.set(DOOR.x, y, DOOR.z);
+}
+/* дверь по умолчанию: у стены пятиэтажки со стороны поля */
+fetch('house/model.json').then(function (r) { return r.json(); }).then(function (m) {
+  if (!DOOR) {
+    var x0 = 1e9, x1 = -1e9, z0 = 1e9;
+    for (var i = 0; i < m.p.length; i += 3) {
+      if (m.p[i + 2] > 3) continue;
+      var x = 137 - m.p[i], z = -106 + m.p[i + 1];
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z);
+    }
+    DOOR = { x: x0 + Math.min(7, (x1 - x0) / 2), z: z0 - .8, dx: 0, dz: -1 };
+  }
+  placeOutArrow();
+}).catch(function (e) { console.error(e); });
+fetch('podezd/model.json').then(function (r) { return r.json(); }).then(function (m) {
+  var loader = new THREE.TextureLoader();
+  m.groups.forEach(function (gr) {
+    var t = loader.load('podezd/' + gr.tex + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+    var mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, alphaTest: .4 });
+    mat.userData.indoor = true;
+    var P = [];
+    for (var i = 0; i < gr.p.length; i += 3) P.push(gr.p[i] + IN.x, gr.p[i + 1], gr.p[i + 2] + IN.z);
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(gr.uv, 2));
+    scene.add(new THREE.Mesh(g, mat));
+    for (var j = 0; j < P.length; j += 9) {
+      var v = [0, 3, 6].map(function (k) { return new THREE.Vector3().fromArray(P, j + k); });
+      var tri = new THREE.Triangle(v[0], v[1], v[2]);
+      inTris.push({ t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false,
+        x0: Math.min(v[0].x, v[1].x, v[2].x), x1: Math.max(v[0].x, v[1].x, v[2].x),
+        y0: Math.min(v[0].y, v[1].y, v[2].y), y1: Math.max(v[0].y, v[1].y, v[2].y),
+        z0: Math.min(v[0].z, v[1].z, v[2].z), z1: Math.max(v[0].z, v[1].z, v[2].z) });
+    }
+  });
+  inArrow = makeArrow('Выход', IN.x + .2, -.35, IN.z - 7.3);
+}).catch(function (e) { console.error(e); });
+function teleport(x, y, z, turn) {
+  pos.x = x; pos.y = y; pos.z = z; air = false; vy = 0; climb = null;
+  face = turn; yaw = turn; holder.rotation.y = turn; doorWait = Date.now() + 1200; resetJoy();
+}
+function updateDoors() {
+  var t = Date.now();
+  [outArrow, inArrow].forEach(function (a) { if (a) { a.userData.cone.rotation.y = t / 500; a.userData.cone.position.y = 2.35 + Math.sin(t / 300) * .1; } });
+  if (t < doorWait || !inArrow || !DOOR) return;
+  if (!inside && Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < .7) {
+    inside = true; teleport(IN.x - 1.4, 0, IN.z - 7.3, Math.PI / 2);
+  } else if (inside && pos.y < 1 && Math.hypot(pos.x - IN.x - .2, pos.z - IN.z + 7.3) < .5) {
+    inside = false; var y = inField(DOOR.x, DOOR.z) ? fieldY(DOOR.x, DOOR.z) : .022;
+    teleport(DOOR.x + DOOR.dx * 1.6, y, DOOR.z + DOOR.dz * 1.6, Math.atan2(-DOOR.dx, -DOOR.dz));
+  }
+}
+function setDoor() {                                 /* команда /podezd: поставить стрелку перед собой */
+  if (inside) return addLine('Сначала выйдите из подъезда', true);
+  var dx = -Math.sin(face), dz = -Math.cos(face);
+  DOOR = { x: +(pos.x + dx * 1.2).toFixed(2), z: +(pos.z + dz * 1.2).toFixed(2), dx: +(-dx).toFixed(3), dz: +(-dz).toFixed(3) };
+  try { localStorage.setItem('plux_podezd', JSON.stringify(DOOR)); } catch (e) {}
+  placeOutArrow(); doorWait = Date.now() + 1500;
+  addLine('Стрелка: x ' + DOOR.x + ', z ' + DOOR.z + ', сторона ' + DOOR.dx + ' ' + DOOR.dz, true);
+}
+
 /* ---------- цикл ---------- */
 var clock = new THREE.Clock();
 
@@ -873,6 +966,7 @@ function tick() {
     face = Math.atan2(-dx, -dz);
   }
   if (mapReady) {
+    updateDoors();
     fenceStop();
     var ground = floorAt(pos.x, pos.z, pos.y);
     if (!air && !climb && pos.y - ground > .8) { air = true; vy = 0; }   /* сошёл с высоты */
@@ -939,6 +1033,7 @@ chatForm.addEventListener('submit', function (e) {
   var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
   var cmd = /^\/skin\s+(\d+)$/i.exec(text);
   if (cmd) { setSkin(+cmd[1]); chatInput.value = ''; closeChat(); return; }
+  if (/^\/podezd$/i.test(text)) { setDoor(); chatInput.value = ''; closeChat(); return; }
   if (text) botTalkUntil = Date.now() + 4000;
   if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
@@ -1055,7 +1150,7 @@ function applyCyc() {
   scene.traverse(function (o) {
     if (!o.material || o === sky) return;
     [].concat(o.material).forEach(function (m) {
-      if (!m.color) return;
+      if (!m.color || m.userData.indoor) return;
       if (!m.userData.base) m.userData.base = m.color.clone();
       m.color.copy(m.userData.base);
       m.color.r *= k * (1 - night * .15); m.color.g *= k * (1 - night * .05); m.color.b *= k * (1 + night * .12);
