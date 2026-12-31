@@ -507,8 +507,9 @@ var holder = new THREE.Group(); scene.add(holder);
 var basis = new THREE.Group(); holder.add(basis);
 basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
 var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), face = 0;
+var SKIN_DIRS = { 10: 'skin10/', 17: 'skin17/', 40564: 'skin40564/' };
 function loadModel(g) {
-  var id = ++loadId, dir = g === 'male' ? 'skin10/' : 'skin40564/';
+  var id = ++loadId, dir = chr && SKIN_DIRS[chr.skin] || (g === 'male' ? 'skin10/' : 'skin40564/');
   Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }), fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })])
     .then(function (r) { if (id === loadId) buildChar(r[0], r[1], dir); })
     .catch(function (e) { console.error(e); });
@@ -898,11 +899,24 @@ chatInput.addEventListener('keydown', function (e) { e.stopPropagation(); });
 chatForm.addEventListener('submit', function (e) {
   e.preventDefault();
   var text = chatInput.value.trim(), name = chr && chr.name || 'Гость';
+  var cmd = /^\/skin\s+(\d+)$/i.exec(text);
+  if (cmd) { setSkin(+cmd[1]); chatInput.value = ''; closeChat(); return; }
   if (text) botTalkUntil = Date.now() + 4000;
   if (text) addLine(ooc ? '((' + name + ': ' + text + '))' : name + ': ' + text);
   chatInput.value = ''; closeChat();
 });
 
+function setSkin(id) {                       /* команда /skin 17: надеть скин и запомнить за персонажем */
+  if (!SKIN_DIRS[id]) return addLine('Нет скина с id ' + id, true);
+  chr = chr || { gender: gender }; chr.skin = id;
+  try {
+    localStorage.setItem('plux_sel', JSON.stringify(chr));
+    var key = 'plux_chars:' + (localStorage.getItem('plux_acc') || ''), list = JSON.parse(localStorage.getItem(key) || '[]');
+    list.forEach(function (c) { if (c.name === chr.name) c.skin = id; });
+    localStorage.setItem(key, JSON.stringify(list));
+  } catch (e) {}
+  loadModel(gender); addLine('Скин изменён: ' + id, true);
+}
 var chatLog = document.getElementById('chatLog'), ooc = false, botTalkUntil = 0;
 function addLine(text, system) {
   var line = document.createElement('div'), t = document.createElement('time'), body = document.createElement('span');
