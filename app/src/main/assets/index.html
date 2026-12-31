@@ -451,13 +451,12 @@ document.getElementById('c-go').addEventListener('click', function () {
   f = f.charAt(0).toUpperCase() + f.slice(1).toLowerCase(); l = l.charAt(0).toUpperCase() + l.slice(1).toLowerCase();
   cErr.textContent = '';
   var g = gender;
-  cErr.textContent = '';
-  var go = document.getElementById('c-go'); if (go.disabled) return; go.disabled = true;
+  cErr.textContent = 'Проверяю ник...';
   api('/register', { nick: f + '_' + l, gender: g }).then(function (p) {
     chars.push({ name: p.nick, gender: g, skin: DEFAULT_SKIN[g], money: p.money, token: p.token }); saveChars();
-    go.disabled = false; cErr.textContent = ''; cFirst.value = ''; cLast.value = ''; setGender('');
+    cErr.textContent = ''; cFirst.value = ''; cLast.value = ''; setGender('');
     crt.hidden = true; renderChars(); chScr.hidden = false;
-  }).catch(function (e) { go.disabled = false; cErr.textContent = e instanceof TypeError ? 'Нет связи с сервером' : e.message === 'Этот ник занят' ? 'Ник занят' : e.message; });
+  }).catch(function (e) { cErr.textContent = e.message || 'Нет связи с сервером'; });
 });
 
 /* Выбор персонажа: 3 слота */
