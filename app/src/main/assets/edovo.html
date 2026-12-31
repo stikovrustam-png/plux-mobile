@@ -530,7 +530,7 @@ function buildChar(meta, buf, dir) {
   var mats = meta.mats.map(function (m) {
     var mat = new THREE.MeshLambertMaterial({ color: m.tex ? 0xffffff : 0x777777, skinning: true });
     if (m.tex) {
-      var t = texLoader.load(dir + m.tex); t.wrapS = t.wrapT = THREE.RepeatWrapping; mat.map = t;
+      var t = texLoader.load(dir + m.tex); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; mat.map = t;
       if (m.alpha) { mat.alphaTest = .5; mat.side = THREE.DoubleSide; }
     }
     return mat;
