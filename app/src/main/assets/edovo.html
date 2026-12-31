@@ -507,7 +507,7 @@ var holder = new THREE.Group(); scene.add(holder);
 var basis = new THREE.Group(); holder.add(basis);
 basis.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(0, 0, -1, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1));
 var chrMesh = null, rig = null, loadId = 0, texLoader = new THREE.TextureLoader(), face = 0;
-var SKIN_DIRS = { 10: 'skin10/', 17: 'skin17/', 40564: 'skin40564/' };
+var SKIN_DIRS = { 10: 'skin10/', 17: 'skin17/', 18: 'skin18/', 40564: 'skin40564/' };
 function loadModel(g) {
   var id = ++loadId, dir = chr && SKIN_DIRS[chr.skin] || (g === 'male' ? 'skin10/' : 'skin40564/');
   Promise.all([fetch(dir + 'model.json').then(function (r) { return r.json(); }), fetch(dir + 'model.bin').then(function (r) { return r.arrayBuffer(); })])
