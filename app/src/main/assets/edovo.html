@@ -269,7 +269,7 @@ var mapLoad = Promise.all([
     scene.add(new THREE.Mesh(g, mt));
   }
   function U(x, z) { return [x * .2 + .545, z * .2 - .037]; }
-  var a = -69.37, b = 69.37, far = ROAD_END, edge = -67.75;
+  var a = -69.37, b = 119.37, far = ROAD_END, edge = -67.75;
   quad(a, far, b, edge, .022, [].concat(U(a, far), U(a, edge), U(b, edge), U(a, far), U(b, edge), U(b, far)), '8b88eb80.webp');
   [10].forEach(function (d) {                           /* один ряд штрихов посередине */
     var mid = far + d;
@@ -336,6 +336,19 @@ function fieldY(x, z) {          /* высота по тем же треугол
   scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, vertexColors: true })));
 })();
 
+/* ---------- поле за восточным краем: 50 м ---------- */
+var EAST = { x0: 69.37, x1: 119.37, z0: -67.75, z1: 68.25 };
+(function () {
+  var w = EAST.x1 - EAST.x0, d = EAST.z1 - EAST.z0, g = new THREE.PlaneGeometry(w, d);
+  g.rotateX(-Math.PI / 2); g.translate(EAST.x0 + w / 2, .022, EAST.z0 + d / 2);
+  var p = g.attributes.position, uv = g.attributes.uv;
+  for (var i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * .202, p.getZ(i) * .202);
+  var grass = new THREE.TextureLoader().load('vokzal/8027fba0.webp');
+  grass.flipY = false; grass.wrapS = grass.wrapT = THREE.RepeatWrapping; grass.anisotropy = aniso;
+  var shade = 201 / 255;
+  scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: grass, color: new THREE.Color(shade, shade, shade) })));
+})();
+
 var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(), close = new THREE.Vector3();
 /* дорога к больнице по маршруту с карты, площадка и стены */
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
@@ -348,7 +361,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, LIM, -67);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(-69.37, ROAD_END + .8, 119.37, -67); box(EAST.x0 - 2, EAST.z0, EAST.x1, EAST.z1);
     box(PAD[0], PAD[1], PAD[2], PAD[3]);
     for (var i = 1; i < PATH.length; i++) {
       var a = PATH[i - 1], b = PATH[i], vx = b[0] - a[0], vz = b[1] - a[1];
@@ -545,16 +558,17 @@ function drawMini() {
   if (mapImg.complete && mapImg.naturalWidth) {
     mini.translate(C, C); mini.rotate(yaw);
     mini.fillStyle = '#5d6539'; mini.fillRect((FIELD.x0 - pos.x) * PX, (FIELD.z0 - pos.z) * PX, (FIELD.x1 - FIELD.x0) * PX, (FIELD.z1 - FIELD.z0) * PX);
+    mini.fillRect((EAST.x0 - pos.x) * PX, (EAST.z0 - pos.z) * PX, (EAST.x1 - EAST.x0) * PX, (EAST.z1 - EAST.z0) * PX);
     var k = PX / 6.4;                           /* картинка: 900 точек = 140.6 м, начало -70 м */
     mini.drawImage(mapImg, -(pos.x + 70) * PX, -(pos.z + 70) * PX, 900 * k, 900 * k);
-    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 138.74 * PX, (-67.75 - ROAD_END) * PX);
+    mini.fillStyle = '#6f716f'; mini.fillRect((-69.37 - pos.x) * PX, (ROAD_END - pos.z) * PX, 188.74 * PX, (-67.75 - ROAD_END) * PX);
     mini.strokeStyle = '#6f716f'; mini.lineWidth = 20 * PX; mini.lineJoin = 'miter'; mini.lineCap = 'butt'; mini.beginPath();
     PATH.forEach(function (q, i) { mini[i ? 'lineTo' : 'moveTo']((q[0] - pos.x) * PX, (q[1] - pos.z) * PX); }); mini.stroke();
     mini.fillStyle = '#6f716f'; mini.fillRect((PAD[0] - pos.x) * PX, (PAD[1] - pos.z) * PX, (PAD[2] - PAD[0]) * PX, (PAD[3] - PAD[1]) * PX);
     mini.fillStyle = '#eceae4'; mini.fillRect((HOUSE[0] - pos.x) * PX, (HOUSE[1] - pos.z) * PX, (HOUSE[2] - HOUSE[0]) * PX, (HOUSE[3] - HOUSE[1]) * PX);
     mini.fillStyle = '#d8d8d8';
     [10].forEach(function (d) {
-      for (var rx = -67.87; rx + 3.46 < 69.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
+      for (var rx = -67.87; rx + 3.46 < 119.37; rx += 6.2) mini.fillRect((rx - pos.x) * PX, (ROAD_END + d - pos.z - .145) * PX, 3.46 * PX, .29 * PX);
     });
   }
   mini.restore();
