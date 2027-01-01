@@ -475,6 +475,7 @@ var ray = new THREE.Ray(), hit = new THREE.Vector3(), probe = new THREE.Vector3(
 var PATH = [], PAD = [-400.0, -767.3, -332, -682.1], HOUSE = [-388.0, -755.3, -340.0, -694.1];
 function onMap(x, z) { return Math.abs(x) <= LIM && Math.abs(z) <= LIM; }
 function walkable(x, z) {
+  if (inside === 2) return { x: Math.max(APT.x - 6.1, Math.min(APT.x + 6.1, x)), z: Math.max(APT.z - 7.35, Math.min(APT.z + 7.35, z)) };
   if (inside) return { x: Math.max(IN.x - 5.2, Math.min(IN.x + 5.2, x)), z: Math.max(IN.z - 9.26, Math.min(IN.z + 9.26, z)) };
   if (!onMap(x, z)) {
     var best = null, bd = 1e9;
@@ -815,12 +816,18 @@ function resize() { var w = innerWidth, h = innerHeight; renderer.setSize(w, h, 
 addEventListener('resize', resize); resize();
 
 /* ---------- подъезд 1: стрелка у двери и интерьер ---------- */
-var IN = { x: 1000, z: 1000 }, inside = false, inTris = [], doorWait = 0;
+var IN = { x: 1000, z: 1000 }, inside = 0, inTris = [], doorWait = 0;
 var DOOR = { x: 123.68, z: -113.74, dx: 0, dz: -1 };   /* у двери подъезда */
 var outArrow = null, inArrow = null;
 function nearInside(x0, z0, x1, z1) {                /* только треугольники рядом и на высоте игрока */
-  var y0 = pos.y - 2, y1 = pos.y + 5;
-  return inTris.filter(function (i) { return i.x1 >= x0 - .5 && i.x0 <= x1 + .5 && i.z1 >= z0 - .5 && i.z0 <= z1 + .5 && i.y1 >= y0 && i.y0 <= y1; });
+  var y0 = pos.y - 2, y1 = pos.y + 5, list = inTris;
+  if (inside === 2) {                                /* квартира большая: берём только ближние клетки */
+    var set = new Set();
+    for (var cx = Math.floor(x0 - .5); cx <= Math.floor(x1 + .5); cx++)
+      for (var cz = Math.floor(z0 - .5); cz <= Math.floor(z1 + .5); cz++) (aptGrid[cx + ',' + cz] || []).forEach(function (i) { set.add(i); });
+    list = Array.from(set);
+  }
+  return list.filter(function (i) { return i.x1 >= x0 - .5 && i.x0 <= x1 + .5 && i.z1 >= z0 - .5 && i.z0 <= z1 + .5 && i.y1 >= y0 && i.y0 <= y1; });
 }
 function makeArrow(text, x, y, z) {                  /* красный треугольник остриём вниз и надпись */
   var g = new THREE.Group();
@@ -865,15 +872,88 @@ function teleport(x, y, z, turn) {
   pos.x = x; pos.y = y; pos.z = z; air = false; vy = 0; climb = null;
   face = turn; yaw = turn; holder.rotation.y = turn; doorWait = Date.now() + 1200; resetJoy();
 }
+/* ---------- квартиры: 4 двери на этаже, этажи 2–5 ---------- */
+var APT = { x: 1100, z: 1000 }, aptGrid = {}, aptGroup = null, aptReady = false, aptLoading = false;
+var flats = [], flatNow = null;
+function makePlate(text) {
+  var c = document.createElement('canvas'); c.width = 128; c.height = 80;
+  var k = c.getContext('2d'); k.fillStyle = '#16355c'; k.fillRect(0, 0, 128, 80);
+  k.strokeStyle = '#fff'; k.lineWidth = 5; k.strokeRect(6, 6, 116, 68);
+  k.fillStyle = '#fff'; k.font = 'bold 48px Arial'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, 64, 42);
+  var m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }); m.userData.indoor = true;
+  return new THREE.Mesh(new THREE.PlaneGeometry(.36, .22), m);
+}
+/* x, z двери и направление от неё в коридор */
+var DOORS = [[-4.05, 9.25, 0, -1], [1.1, 8.07, -1, 0], [1.1, -3.87, -1, 0], [-4.05, -5.1, 0, 1]];
+for (var floorNo = 1; floorNo <= 4; floorNo++) DOORS.forEach(function (d, k) {
+  var n = (floorNo - 1) * 4 + k + 1, y = floorNo * 3.81, x = IN.x + d[0], z = IN.z + d[1];
+  var plate = makePlate(String(n));
+  plate.position.set(x + d[2] * .08, y + 1.75, z + d[3] * .08); plate.rotation.y = Math.atan2(d[2], d[3]); scene.add(plate);
+  var arrow = makeArrow('Кв. ' + n, x + d[2] * .7, y + .75, z + d[3] * .7);
+  arrow.scale.set(.55, .55, .55);
+  flats.push({ n: n, x: x + d[2] * .7, y: y, z: z + d[3] * .7, dx: d[2], dz: d[3], arrow: arrow });
+});
+function loadApt() {
+  if (aptLoading) return;
+  aptLoading = true;
+  var get = function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(u); return r; }); };
+  Promise.all([get('kvartira/model.json').then(function (r) { return r.json(); }), get('kvartira/model.bin').then(function (r) { return r.arrayBuffer(); })]).then(function (res) {
+    var loader = new THREE.TextureLoader(), buf = res[1];
+    aptGroup = new THREE.Group(); aptGroup.visible = false; scene.add(aptGroup);
+    res[0].forEach(function (gr) {
+      var t = loader.load('kvartira/' + gr.tex + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso;
+      var mat = new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, alphaTest: gr.a ? .4 : 0 });
+      mat.userData.indoor = true;
+      var P = new Float32Array(buf, gr.o, gr.nv * 3).slice(), U = new Float32Array(buf, gr.o + gr.nv * 12, gr.nv * 2);
+      var I = new Uint32Array(buf, gr.o + gr.nv * 20, gr.ni);
+      for (var i = 0; i < P.length; i += 3) { P[i] += APT.x; P[i + 2] += APT.z; }
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      g.setIndex(new THREE.BufferAttribute(I, 1));
+      aptGroup.add(new THREE.Mesh(g, mat));
+      for (var j = 0; j < I.length; j += 3) {
+        var a = new THREE.Vector3().fromArray(P, I[j] * 3), b = new THREE.Vector3().fromArray(P, I[j + 1] * 3), c = new THREE.Vector3().fromArray(P, I[j + 2] * 3);
+        var tri = new THREE.Triangle(a, b, c);
+        if (tri.getArea() < .008) continue;          /* мелкие детали не мешают ходить */
+        var it = { t: tri, floor: Math.abs(tri.getNormal(new THREE.Vector3()).y) > .6, soft: false,
+          x0: Math.min(a.x, b.x, c.x), x1: Math.max(a.x, b.x, c.x), y0: Math.min(a.y, b.y, c.y), y1: Math.max(a.y, b.y, c.y),
+          z0: Math.min(a.z, b.z, c.z), z1: Math.max(a.z, b.z, c.z) };
+        for (var cx = Math.floor(it.x0); cx <= Math.floor(it.x1); cx++)
+          for (var cz = Math.floor(it.z0); cz <= Math.floor(it.z1); cz++) (aptGrid[cx + ',' + cz] = aptGrid[cx + ',' + cz] || []).push(it);
+      }
+    });
+    var exit = makeArrow('Выход', APT.x - .6, -.5, APT.z + 6.5); exit.scale.set(.8, .8, .8);
+    flats.exit = exit; aptReady = true;
+  }).catch(function (e) { console.error(e); aptLoading = false; addLine('Квартира не загрузилась', true); });
+}
+function updateFlats(t) {
+  if (inside) loadApt();
+  flats.forEach(function (f) { f.arrow.userData.cone.rotation.y = t / 500; });
+  if (flats.exit) flats.exit.userData.cone.rotation.y = t / 500;
+  if (t < doorWait || !aptReady) return;
+  if (inside === 1) {
+    flats.some(function (f) {
+      if (Math.abs(pos.y - f.y) > 1 || Math.hypot(pos.x - f.x, pos.z - f.z) > .45) return false;
+      flatNow = f; inside = 2; aptGroup.visible = true;
+      teleport(APT.x - .6, 0, APT.z + 5, 0); addLine('Квартира №' + f.n, true);
+      return true;
+    });
+  } else if (inside === 2 && Math.hypot(pos.x - APT.x + .6, pos.z - APT.z - 6.5) < .55) {
+    inside = 1; aptGroup.visible = false;
+    teleport(flatNow.x + flatNow.dx * .7, flatNow.y, flatNow.z + flatNow.dz * .7, Math.atan2(-flatNow.dx, -flatNow.dz));
+  }
+}
 function updateDoors() {
   var t = Date.now();
+  updateFlats(t);
   [outArrow, inArrow].forEach(function (a) { if (a) { a.userData.cone.rotation.y = t / 500; a.userData.cone.position.y = 2.35 + Math.sin(t / 300) * .1; } });
   if (!outArrow && mapReady) placeOutArrow();
   if (t < doorWait || !inArrow || !outArrow) return;
   if (!inside && Math.hypot(pos.x - DOOR.x, pos.z - DOOR.z) < .9) {
-    inside = true; teleport(IN.x - 1.4, 0, IN.z - 7.3, Math.PI / 2);
-  } else if (inside && pos.y < 1 && Math.hypot(pos.x - IN.x - .2, pos.z - IN.z + 7.3) < .5) {
-    inside = false; var y = inField(DOOR.x, DOOR.z) ? fieldY(DOOR.x, DOOR.z) : .022;
+    inside = 1; teleport(IN.x - 1.4, 0, IN.z - 7.3, Math.PI / 2);
+  } else if (inside === 1 && pos.y < 1 && Math.hypot(pos.x - IN.x - .2, pos.z - IN.z + 7.3) < .5) {
+    inside = 0; var y = inField(DOOR.x, DOOR.z) ? fieldY(DOOR.x, DOOR.z) : .022;
     teleport(DOOR.x + DOOR.dx * 1.8, y, DOOR.z + DOOR.dz * 1.8, Math.atan2(-DOOR.dx, -DOOR.dz));
   }
 }
