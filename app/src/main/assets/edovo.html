@@ -337,6 +337,7 @@ var mapLoad = Promise.all([
   shape([[LOT2.x0, LOT2.z0], BEND.edge, [LOT2.x1, zc], [LOT2.x0, zc]], .022, null, '8b88eb80.webp');
   shape([[LOT2.x0, zc], [LOT2.x1, zc], [LOT2.x1, LOT2.z1], [LOT2.x0, LOT2.z1]], .022, null, '8b88eb80.webp');
   shape([[LOT3.x0, LOT3.z0], [LOT3.x1, LOT3.z0], [LOT3.x1, LOT3.z1], [LOT3.x0, LOT3.z1]], .022, null, '8b88eb80.webp');
+  shape([[LOT4.x0, LOT4.z0], [LOT4.x1, LOT4.z0], [LOT4.x1, LOT4.z1], [LOT4.x0, LOT4.z1]], .022, null, '8b88eb80.webp');
   concreteBarrier(LOT);
   concreteBarrier(LOT2);
   mapReady = true;
@@ -379,6 +380,7 @@ var BEND = (function () {
 var LOT = { x0: 174.37, x1: 194.37, z0: ROAD_END - 80, z1: ROAD_END };
 var LOT2 = { x0: 174.37, x1: 194.37, z0: -67.75, z1: -67.75 + 408 };   /* асфальт на юг от дороги: 400 м и ещё 8 прямо */
 var LOT3 = { x0: 174.37, x1: 194.37 + 60, z0: -67.75 + 408, z1: -67.75 + 428 };   /* поворот налево, 60 м */
+var LOT4 = { x0: LOT3.x1 - 20, x1: LOT3.x1, z0: LOT3.z1, z1: LOT3.z1 + 100 };   /* потом направо, 100 м */
 var FIELD = { x0: -569.37, x1: -69.37, z0: ROAD_END, z1: 68.25, step: 2 };
 function smooth(a, b, v) { var t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }
 function noise(x, z) {
@@ -520,7 +522,7 @@ function walkable(x, z) {
       if (m < bd) { bd = m; best = [qx, qz]; }
     }
     function box(x0, z0, x1, z1) { take(Math.max(x0, Math.min(x1, x)), Math.max(z0, Math.min(z1, z)), 0); }
-    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, BEND.x, -67); box(LOT3.x0, LOT3.z0 - .8, LOT3.x1, LOT3.z1); box(LOT.x0, LOT.z0, LOT.x1, ROAD_END + .9); box(LOT2.x0, LOT2.z0 - .9, LOT2.x1, LOT2.z1);
+    box(-LIM, -LIM, LIM, LIM); box(FIELD.x0, FIELD.z0, -LIM, FIELD.z1); box(LIM, FIELD2.z0, FIELD2.x1, FIELD2.z1); box(FIELD3.x0, FIELD3.z0, FIELD3.x1, ROAD_END + .9); box(-69.37, ROAD_END + .8, BEND.x, -67); box(LOT4.x0, LOT4.z0 - .8, LOT4.x1, LOT4.z1); box(LOT3.x0, LOT3.z0 - .8, LOT3.x1, LOT3.z1); box(LOT.x0, LOT.z0, LOT.x1, ROAD_END + .9); box(LOT2.x0, LOT2.z0 - .9, LOT2.x1, LOT2.z1);
     (function () {                                     /* участок после поворота */
       var t = Math.max(0, Math.min(BEND.len, (x - BEND.x) * BEND.c + (z - BEND.z) * BEND.s));
       take(BEND.x + BEND.c * t, BEND.z + BEND.s * t, 9.5);
@@ -1038,6 +1040,7 @@ function drawMini() {
     mini.fillRect((LOT.x0 - pos.x) * PX, (LOT.z0 - pos.z) * PX, (LOT.x1 - LOT.x0) * PX, (LOT.z1 - LOT.z0 + 1) * PX);
     mini.fillRect((LOT2.x0 - pos.x) * PX, (LOT2.z0 - pos.z) * PX, (LOT2.x1 - LOT2.x0) * PX, (LOT2.z1 - LOT2.z0) * PX);
     mini.fillRect((LOT3.x0 - pos.x) * PX, (LOT3.z0 - pos.z) * PX - 1, (LOT3.x1 - LOT3.x0) * PX, (LOT3.z1 - LOT3.z0) * PX + 1);
+    mini.fillRect((LOT4.x0 - pos.x) * PX, (LOT4.z0 - pos.z) * PX - 1, (LOT4.x1 - LOT4.x0) * PX, (LOT4.z1 - LOT4.z0) * PX + 1);
     mini.fillStyle = '#d0cec6'; mini.fillRect((LOT.x0 - pos.x) * PX, (LOT.z0 - pos.z) * PX, .7 * PX, (LOT.z1 - LOT.z0) * PX);
     mini.fillRect((LOT2.x0 - pos.x) * PX, (LOT2.z0 - pos.z) * PX, .7 * PX, (LOT2.z1 - LOT2.z0) * PX);
     mini.fillStyle = '#6f716f';
