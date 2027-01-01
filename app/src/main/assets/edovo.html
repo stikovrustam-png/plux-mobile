@@ -1253,7 +1253,7 @@ function poseRider(dt) {
     var s = q[0];
     pole.set(s * Math.cos(face) + Math.sin(face) * .4, -.8, -s * Math.sin(face) + Math.cos(face) * .4);
     reach(rig, q[1], q[2], q[3], local(grip, s * .29, 1.04, -.31), pole);
-    pole.set(s * .25 * Math.cos(face) + Math.sin(face), .6, -s * .25 * Math.sin(face) + Math.cos(face));
+    pole.set(s * .25 * Math.cos(face) - Math.sin(face), .6, -s * .25 * Math.sin(face) - Math.cos(face));   /* колени вперёд и вверх */
     reach(rig, q[4], q[5], q[6], local(grip, s * .12, .37, -.18), pole);
   });
 }
