@@ -869,7 +869,8 @@ fetch('podezd/model.json').then(function (r) { return r.json(); }).then(function
   inArrow = makeArrow('Выход', IN.x + .2, -.35, IN.z - 7.3);
 }).catch(function (e) { console.error(e); });
 function teleport(x, y, z, turn) {
-  pos.x = x; pos.y = y; pos.z = z; air = false; vy = 0; climb = null;
+  pos.x = x; pos.y = y; pos.z = z; lastX = null; air = false;   /* lastX: иначе забор вернёт на старую сторону */
+  vy = 0; climb = null;
   face = turn; yaw = turn; holder.rotation.y = turn; doorWait = Date.now() + 1200; resetJoy();
 }
 /* ---------- квартиры: 4 двери на этаже, этажи 2–5 ---------- */
